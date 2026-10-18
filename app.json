@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "AB.c",
+    "slug": "abc",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./src/assets/logo.jpg",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./src/assets/logo.jpg",
+      "resizeMode": "contain",
+      "backgroundColor": "#17131F"
+    },
+    "ios": {
+      "bundleIdentifier": "br.unb.abc"
+    },
+    "android": {
+      "package": "br.unb.abc",
+      "adaptiveIcon": {
+        "foregroundImage": "./src/assets/logo.jpg",
+        "backgroundColor": "#17131F"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "plugins": [
+      "expo-audio"
+    ],
+    "owner": "joaozzin-dev",
+    "extra": {
+      "eas": {
+        "projectId": "bb17bc10-9248-4fc8-9ee7-963df11e0b73"
+      }
+    }
+  }
+}
