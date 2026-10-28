@@ -30,6 +30,7 @@ import { useTheme } from '../screens/ProfileScreen'
 // escala de texto do tema (atualizada a cada render da fase)
 let fs = (n) => n
 let cs = (n) => n // texto de código
+const baseFont = (n) => n
 let focusOn = false // modo foco
 import { CoachOverlay, CoachTarget, useCoach } from '../components/CoachMarks'
 import GuidePanel from '../components/GuidePanel'
@@ -518,7 +519,7 @@ function ChunkyButtonBase({ label, onPress, tone = 'green', icon, style, disable
         <PixelBox fill={k.face} edge={k.base} shadow={k.base} pad={PX} pressed={pressed}>
           <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
             {icon ? <Ionicons name={icon} size={fs(20)} color={k.text} /> : null}
-            <Text style={{ color: k.text, fontWeight: '900', fontSize: fs(15), letterSpacing: 0.8, textAlign: 'center' }}>{label}</Text>
+            <Text style={{ color: k.text, fontWeight: '900', fontSize: baseFont(15), letterSpacing: 0.8, textAlign: 'center' }}>{label}</Text>
           </View>
         </PixelBox>
       )}
@@ -628,7 +629,7 @@ function Bubble({ who, label, tone, children }) {
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
       <Face who={who} />
       <PixelBox fill={C.card} edge={tone} shadow={tone} pad={12} style={{ flex: 1 }}>
-        <Text style={{ color: tone, fontWeight: '900', fontSize: fs(10), letterSpacing: 1, marginBottom: 4 }}>{label}</Text>
+        <Text style={{ color: tone, fontWeight: '900', fontSize: baseFont(10), letterSpacing: 1, marginBottom: 4 }}>{label}</Text>
         {children}
       </PixelBox>
     </View>
@@ -650,7 +651,7 @@ function Msg({ tone = 'red', text }) {
     <PixelBox fill={t.bg} edge={t.bd} shadow={t.bd} pad={12} style={{ marginTop: 12 }}>
       <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
         <Ionicons name={t.icon} size={fs(20)} color={t.fg} />
-        <Text style={{ flex: 1, color: t.fg, fontWeight: '700', fontSize: fs(13), lineHeight: fs(19) }}>{text}</Text>
+        <Text style={{ flex: 1, color: t.fg, fontWeight: '700', fontSize: baseFont(13), lineHeight: baseFont(19) }}>{text}</Text>
       </View>
     </PixelBox>
   )
@@ -711,7 +712,7 @@ function Screen({ title = 'TELA', lines = [], tone, lit = true }) {
     <View style={{ marginTop: 12, backgroundColor: lit ? C.screenOn : C.screenOff, borderRadius: 0, padding: 14, borderWidth: 3, borderColor: lit ? edge : C.codeLine }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
         <Ionicons name="tv" size={fs(14)} color={edge} />
-        <Text style={{ color: edge, fontWeight: '900', fontSize: fs(10), letterSpacing: 1 }}>{title}</Text>
+        <Text style={{ color: edge, fontWeight: '900', fontSize: baseFont(10), letterSpacing: 1 }}>{title}</Text>
       </View>
       {lines.map((l, i) => (
         <Text key={i} style={{ color: C.codeText, fontFamily: MONO, fontSize: cs(12), lineHeight: cs(19) }}>
@@ -737,7 +738,7 @@ function ResultRow({ ok, title, body }) {
     <View style={{ backgroundColor: ok ? C.successSoft : C.errorSoft, borderRadius: 0, borderWidth: 2, borderColor: ok ? C.successLine : C.errorLine, padding: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name={ok ? 'checkmark-circle' : 'close-circle'} size={fs(18)} color={ok ? C.successDark : C.errorDark} />
-        <Text style={{ fontWeight: '900', color: C.ink, fontSize: fs(13), flex: 1 }}>{title}</Text>
+        <Text style={{ fontWeight: '900', color: C.ink, fontSize: baseFont(13), flex: 1 }}>{title}</Text>
       </View>
       {body ? <Text style={{ fontFamily: MONO, fontSize: cs(12), color: C.inkSoft, marginTop: 4, lineHeight: cs(18) }}>{body}</Text> : null}
     </View>
@@ -748,7 +749,7 @@ function PendingRow({ title }) {
   return (
     <View style={{ backgroundColor: C.card, borderRadius: 0, borderWidth: 2, borderColor: C.line, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <Ionicons name="ellipse-outline" size={fs(18)} color={C.muted} />
-      <Text style={{ fontWeight: '900', color: C.ink, fontSize: fs(13), flex: 1 }}>{title}</Text>
+      <Text style={{ fontWeight: '900', color: C.ink, fontSize: baseFont(13), flex: 1 }}>{title}</Text>
     </View>
   )
 }
@@ -832,7 +833,7 @@ function PlayerCard({ playing, onToggle, who, tone, text }) {
           <Ionicons name={playing ? 'stop' : 'play'} size={fs(24)} color={C.white} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: tone, fontWeight: '900', fontSize: fs(10), letterSpacing: 1 }}>
+          <Text style={{ color: tone, fontWeight: '900', fontSize: baseFont(10), letterSpacing: 1 }}>
             {who} · {playing ? 'TOCANDO…' : 'TOQUE PARA OUVIR'}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, marginTop: 4 }}>
@@ -851,8 +852,8 @@ function PlayerCard({ playing, onToggle, who, tone, text }) {
           </View>
         </View>
       </View>
-      <Text style={{ color: C.muted, fontWeight: '900', fontSize: fs(10), letterSpacing: 1, marginTop: 10 }}>TRANSCRIÇÃO COMPLETA</Text>
-      <Text style={{ color: C.ink, fontWeight: '600', fontSize: fs(14), lineHeight: fs(21), marginTop: 4 }}>“{text}”</Text>
+      <Text style={{ color: C.muted, fontWeight: '900', fontSize: baseFont(10), letterSpacing: 1, marginTop: 10 }}>TRANSCRIÇÃO COMPLETA</Text>
+      <Text style={{ color: C.ink, fontWeight: '600', fontSize: baseFont(14), lineHeight: baseFont(21), marginTop: 4 }}>“{text}”</Text>
     </View>
   )
 }
@@ -965,11 +966,11 @@ function Quiz({ items, eyebrow = 'PERGUNTA', onMistake, onDone }) {
         </CoachTarget>
       ) : null}
       {it.ctx ? <Screen title={it.ctxTitle || 'REGISTRO'} lines={it.ctx} tone={C.blue} /> : null}
-      <Text style={{ color: C.ink, fontWeight: '800', fontSize: fs(16), lineHeight: fs(23), marginTop: 12 }}>{it.q}</Text>
+      <Text style={{ color: C.ink, fontWeight: '800', fontSize: baseFont(16), lineHeight: baseFont(23), marginTop: 12 }}>{it.q}</Text>
       <CoachTarget id="pieces"><View style={{ gap: 10, marginTop: 10 }}>
         {it.opts.map((o) => (
           <Pressable key={o[0]} onPress={() => pick(o)} accessibilityRole="button" accessibilityLabel={o[0]} style={s.choice}>
-            <Text style={{ color: C.ink, fontWeight: '800', fontSize: fs(14), lineHeight: fs(20) }}>{o[0]}</Text>
+            <Text style={{ color: C.ink, fontWeight: '800', fontSize: baseFont(14), lineHeight: baseFont(20) }}>{o[0]}</Text>
           </Pressable>
         ))}
       </View></CoachTarget>
@@ -1044,7 +1045,7 @@ function Fix({ title = 'regra.abc', lines, options, run, label = 'TESTAR', okTex
         <View style={{ padding: 12, gap: 4 }}>
           {lines.map((l, i) => {
             const at = l.indexOf('{{}}')
-            if (at < 0) return <Colored key={i} text={l} size={13} style={{ lineHeight: fs(22) }} />
+            if (at < 0) return <Colored key={i} text={l} size={13} style={{ lineHeight: baseFont(22) }} />
             const pre = l.slice(0, at)
             const post = l.slice(at + 4)
             return (
@@ -1054,7 +1055,7 @@ function Fix({ title = 'regra.abc', lines, options, run, label = 'TESTAR', okTex
                   {pick ? (
                     pick.split('\n').map((x, k) => <Colored key={k} text={x} size={13} />)
                   ) : (
-                    <Text style={{ color: C.codeMuted, fontSize: fs(11) }}>escolha abaixo</Text>
+                    <Text style={{ color: C.codeMuted, fontSize: baseFont(11) }}>escolha abaixo</Text>
                   )}
                 </View>
                 {post ? <Colored text={post} size={13} /> : null}
@@ -1176,7 +1177,7 @@ function Replay({ onMistake, onSolved }) {
         tone={C.blue}
         lines={[`evento: ${e.title}`, `carrinho: ${e.qty} ${e.qty === 1 ? 'unidade' : 'unidades'}`, `tela: ${e.screen}`]}
       />
-      <Text style={{ color: C.muted, fontWeight: '800', fontSize: fs(12), marginTop: 8 }}>
+      <Text style={{ color: C.muted, fontWeight: '800', fontSize: baseFont(12), marginTop: 8 }}>
         Momentos vistos: {Math.min(Object.keys(seen).length, 2)} de 2
       </Text>
 
@@ -1258,7 +1259,7 @@ function Voz({ onMistake, onSolved }) {
       <Text style={s.eyebrow}>LABORATÓRIO DE VOZ</Text>
       {phase === 'lab' && (
         <>
-          <Text style={{ color: C.muted, fontWeight: '700', fontSize: fs(12), marginTop: 4 }}>Ouça cada gravação e escolha o que o sistema deve fazer.</Text>
+          <Text style={{ color: C.muted, fontWeight: '700', fontSize: baseFont(12), marginTop: 4 }}>Ouça cada gravação e escolha o que o sistema deve fazer.</Text>
           <Quiz items={VOZ_QUIZ} eyebrow="GRAVAÇÃO" onMistake={onMistake} onDone={() => setPhase('fix')} />
         </>
       )}
@@ -1374,7 +1375,7 @@ function PhonePreview({ v, sc }) {
         </Text>
       </View>
       <View style={{ position: 'absolute', left: 16 * k, right: 16 * k, bottom: 8 * k, height: v.btn * k, borderRadius: 0, backgroundColor: C.success, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: C.white, fontWeight: '900', fontSize: fs(13) }}>COMPRAR</Text>
+        <Text style={{ color: C.white, fontWeight: '900', fontSize: baseFont(13) }}>COMPRAR</Text>
       </View>
     </View>
   )
@@ -1437,7 +1438,7 @@ function Oficina({ onMistake, onSolved }) {
           <PhonePreview v={v} sc={SCREENS[scr]} />
         </CoachTarget>
       </View>
-      <Text style={{ color: C.muted, fontWeight: '700', fontSize: fs(12), textAlign: 'center', marginTop: 6 }}>{SCREENS[scr].name}</Text>
+      <Text style={{ color: C.muted, fontWeight: '700', fontSize: baseFont(12), textAlign: 'center', marginTop: 6 }}>{SCREENS[scr].name}</Text>
 
       {!done && (
         <CoachTarget id="pieces">
@@ -1589,8 +1590,8 @@ function Final({ onMistake, onSolved }) {
     <Animated.View style={shake}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.banner, borderRadius: 0, paddingHorizontal: 12, minHeight: 40 }}>
         <Ionicons name="radio" size={fs(16)} color={C.error} />
-        <Text style={{ color: C.white, fontWeight: '900', fontSize: fs(12), flex: 1 }}>TRANSMISSÃO AO VIVO EM 5 MINUTOS</Text>
-        <Text style={{ color: C.synNumber, fontWeight: '800', fontSize: fs(11) }}>{stepNo}/3</Text>
+        <Text style={{ color: C.white, fontWeight: '900', fontSize: baseFont(12), flex: 1 }}>TRANSMISSÃO AO VIVO EM 5 MINUTOS</Text>
+        <Text style={{ color: C.synNumber, fontWeight: '800', fontSize: baseFont(11) }}>{stepNo}/3</Text>
       </View>
 
       {step === 'triage' && (
@@ -1604,8 +1605,8 @@ function Final({ onMistake, onSolved }) {
                   <Pressable key={r.id} onPress={() => pickReport(r)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${r.name}: ${r.text}`} style={[s.choice, { flexDirection: 'row', alignItems: 'center', gap: 10, borderColor: on ? C.success : C.line, backgroundColor: on ? C.successSoft : C.card }]}>
                     <Face who={r.who} size={42} />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: C.muted, fontWeight: '900', fontSize: fs(10), letterSpacing: 0.8 }}>{r.name.toUpperCase()}</Text>
-                      <Text style={{ color: C.ink, fontWeight: '700', fontSize: fs(13), lineHeight: fs(19) }}>{r.text}</Text>
+                      <Text style={{ color: C.muted, fontWeight: '900', fontSize: baseFont(10), letterSpacing: 0.8 }}>{r.name.toUpperCase()}</Text>
+                      <Text style={{ color: C.ink, fontWeight: '700', fontSize: baseFont(13), lineHeight: baseFont(19) }}>{r.text}</Text>
                     </View>
                     <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={fs(22)} color={on ? C.successDark : C.muted} />
                   </Pressable>
@@ -1626,14 +1627,14 @@ function Final({ onMistake, onSolved }) {
               <View key={f.id} style={{ marginTop: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Ionicons name={f.icon} size={fs(18)} color={C.inkSoft} />
-                  <Text style={{ color: C.ink, fontWeight: '900', fontSize: fs(14) }}>{f.title}</Text>
+                  <Text style={{ color: C.ink, fontWeight: '900', fontSize: baseFont(14) }}>{f.title}</Text>
                 </View>
                 <View style={{ gap: 8, marginTop: 8 }}>
                   {f.opts.map((o, i) => {
                     const on = choice[f.id] === i
                     return (
                       <Pressable key={o[0]} onPress={() => { tap(); setChoice((c) => ({ ...c, [f.id]: i })); setMsg(null) }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={o[0]} style={[s.choice, { minHeight: 48, paddingVertical: 10, borderColor: on ? C.blue : C.line, backgroundColor: on ? C.blueSoft : C.card }]}>
-                        <Text style={{ color: C.ink, fontWeight: '800', fontSize: fs(13), lineHeight: fs(19) }}>{o[0]}</Text>
+                        <Text style={{ color: C.ink, fontWeight: '800', fontSize: baseFont(13), lineHeight: baseFont(19) }}>{o[0]}</Text>
                       </Pressable>
                     )
                   })}
@@ -1657,7 +1658,7 @@ function Final({ onMistake, onSolved }) {
                 {['Toque repetido não duplica o carrinho', 'Voz pergunta antes de ações perigosas', 'Avisos por texto e leitor, sem repetir', 'Preço legível e botão no lugar'].map((t) => (
                   <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 }}>
                     <Ionicons name="checkmark-circle" size={fs(18)} color={C.successDark} />
-                    <Text style={{ color: C.ink, fontWeight: '800', fontSize: fs(13), flex: 1 }}>{t}</Text>
+                    <Text style={{ color: C.ink, fontWeight: '800', fontSize: baseFont(13), flex: 1 }}>{t}</Text>
                   </View>
                 ))}
               </View>
@@ -1730,16 +1731,16 @@ function ShopPhone({ vis, hl }) {
       <View style={{ backgroundColor: C.bg, borderRadius: 0, padding: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="storefront" size={fs(22)} color={C.orangeDark} />
-          <Text style={{ color: C.ink, fontWeight: '900', fontSize: fs(16), flex: 1 }}>Loja do Tonho</Text>
+          <Text style={{ color: C.ink, fontWeight: '900', fontSize: baseFont(16), flex: 1 }}>Loja do Tonho</Text>
           <View style={{ backgroundColor: C.successSoft, borderRadius: 0, paddingHorizontal: 8, paddingVertical: 3 }}>
-            <Text style={{ color: C.successDark, fontWeight: '900', fontSize: fs(10) }}>ABERTA</Text>
+            <Text style={{ color: C.successDark, fontWeight: '900', fontSize: baseFont(10) }}>ABERTA</Text>
           </View>
         </View>
 
         <View style={[ring('aviso'), { marginTop: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.successSoft, borderRadius: 0, padding: 10 }}>
             <Ionicons name="checkmark-circle" size={fs(20)} color={C.successDark} />
-            <Text style={{ color: C.successDark, fontWeight: '800', fontSize: fs(13), flex: 1 }}>Pedido recebido</Text>
+            <Text style={{ color: C.successDark, fontWeight: '800', fontSize: baseFont(13), flex: 1 }}>Pedido recebido</Text>
             <Ionicons name="volume-medium" size={fs(16)} color={C.muted} />
           </View>
         </View>
@@ -1748,7 +1749,7 @@ function ShopPhone({ vis, hl }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Headset size={54} />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: C.ink, fontWeight: '800', fontSize: fs(13) }}>Fone Bluetooth</Text>
+              <Text style={{ color: C.ink, fontWeight: '800', fontSize: baseFont(13) }}>Fone Bluetooth</Text>
               <View style={[ring('preco'), { alignSelf: 'flex-start', marginTop: 2 }]}>
                 <Text style={{ fontSize: vis.t, fontWeight: '800', color: COLORS[vis.cor][1] }}>R$ 299,00</Text>
               </View>
@@ -1756,7 +1757,7 @@ function ShopPhone({ vis, hl }) {
           </View>
           <View style={[ring('carrinho'), { marginTop: vis.esp }]}>
             <View style={{ minHeight: vis.btn, backgroundColor: C.success, borderRadius: 0, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: C.white, fontWeight: '900', fontSize: fs(14) }}>ADICIONAR AO CARRINHO</Text>
+              <Text style={{ color: C.white, fontWeight: '900', fontSize: baseFont(14) }}>ADICIONAR AO CARRINHO</Text>
             </View>
           </View>
         </View>
@@ -1766,7 +1767,7 @@ function ShopPhone({ vis, hl }) {
             <View style={{ width: 40, height: 40, borderRadius: 0, backgroundColor: C.violet, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="mic" size={fs(20)} color={C.white} />
             </View>
-            <Text style={{ color: C.violetDark, fontWeight: '700', fontSize: fs(12), flex: 1, lineHeight: fs(17) }}>Diga "ver meu pedido" ou toque nos botões. Os dois caminhos funcionam.</Text>
+            <Text style={{ color: C.violetDark, fontWeight: '700', fontSize: baseFont(12), flex: 1, lineHeight: baseFont(17) }}>Diga "ver meu pedido" ou toque nos botões. Os dois caminhos funcionam.</Text>
           </View>
         </View>
       </View>
@@ -1813,11 +1814,11 @@ function Epilogo({ vis, onDone, insets }) {
           <View style={s.header}>
             {!focusOn && (
             <View style={s.tag}>
-              <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: fs(11), letterSpacing: 0.6 }}>EPÍLOGO</Text>
+              <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: baseFont(11), letterSpacing: 0.6 }}>EPÍLOGO</Text>
             </View>
             )}
             <Text style={s.headerTitle}>A loja do Tonho, como ela ficou</Text>
-            <Text style={{ color: C.codeIcon, fontWeight: '700', fontSize: fs(12), marginTop: 6 }}>Toque nas quatro mudanças para ouvir quem testou.</Text>
+            <Text style={{ color: C.codeIcon, fontWeight: '700', fontSize: baseFont(12), marginTop: 6 }}>Toque nas quatro mudanças para ouvir quem testou.</Text>
           </View>
         </Pop>
         <Pop delay={120} style={{ marginTop: 16 }}>
@@ -1835,7 +1836,7 @@ function Epilogo({ vis, onDone, insets }) {
             </Bubble>
             <View style={s.beat}>
               <Ionicons name="code-slash" size={fs(18)} color={C.violet} />
-              <Text style={{ flex: 1, color: C.inkSoft, lineHeight: fs(20), fontSize: fs(13), fontWeight: '600' }}>{p.tech}</Text>
+              <Text style={{ flex: 1, color: C.inkSoft, lineHeight: baseFont(20), fontSize: baseFont(13), fontWeight: '600' }}>{p.tech}</Text>
             </View>
           </Pop>
         )}
@@ -1858,7 +1859,7 @@ function Epilogo({ vis, onDone, insets }) {
         </Pop>
         <View style={s.beat}>
           <Ionicons name="trending-up" size={fs(18)} color={C.violet} />
-          <Text style={{ flex: 1, color: C.inkSoft, lineHeight: fs(20), fontSize: fs(13), fontWeight: '600' }}>Novo nível: você passa a assumir tickets inteiros, como dev pleno.</Text>
+          <Text style={{ flex: 1, color: C.inkSoft, lineHeight: baseFont(20), fontSize: baseFont(13), fontWeight: '600' }}>Novo nível: você passa a assumir tickets inteiros, como dev pleno.</Text>
         </View>
         <ChunkyButton label="VER A MORAL DA HISTÓRIA" icon="sparkles" onPress={() => { tap(); Speech.stop(); onDone() }} style={{ marginTop: 18 }} />
       </ScrollView>
@@ -2266,7 +2267,7 @@ export default function Fase4({ onClose, onFinish }) {
         </Pressable>
         <View style={s.mistakeChip}>
           <Ionicons name="bug" size={fs(16)} color={C.errorDark} />
-          <Text style={{ color: C.errorDark, fontWeight: '900', fontSize: fs(14) }}>{mistakes}</Text>
+          <Text style={{ color: C.errorDark, fontWeight: '900', fontSize: baseFont(14) }}>{mistakes}</Text>
         </View>
       </View>
       <Checker tint={C.primary} n={26} h={8} />
@@ -2285,13 +2286,13 @@ export default function Fase4({ onClose, onFinish }) {
               <View style={s.header} accessible accessibilityRole="header" accessibilityLabel={`Fase 4, missão ${idx + 1} de ${MISSIONS.length}: ${m.title}. ${m.mech}`}>
                 {!focusOn && (
                 <View style={s.tag}>
-                  <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: fs(11), letterSpacing: 0.6 }}>
+                  <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: baseFont(11), letterSpacing: 0.6 }}>
                     FASE 4 · {idx + 1} DE {MISSIONS.length}
                   </Text>
                 </View>
                 )}
                 <Text style={s.headerTitle}>{m.title}</Text>
-                <Text style={{ color: C.codeIcon, fontWeight: '700', fontSize: fs(12), marginTop: 6 }}>
+                <Text style={{ color: C.codeIcon, fontWeight: '700', fontSize: baseFont(12), marginTop: 6 }}>
                   {m.time} · {m.mech}
                 </Text>
               </View>
@@ -2330,10 +2331,10 @@ export default function Fase4({ onClose, onFinish }) {
             <View accessibilityLiveRegion="polite" style={[s.feedback, { paddingBottom: Math.max(insets.bottom, 12) }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name="checkmark-circle" size={fs(26)} color={C.successDark} />
-                <Text style={{ color: C.successDark, fontWeight: '900', fontSize: fs(18) }}>Muito bem!</Text>
+                <Text style={{ color: C.successDark, fontWeight: '900', fontSize: baseFont(18) }}>Muito bem!</Text>
               </View>
-              <Text style={{ color: C.inkSoft, fontWeight: '600', fontSize: fs(14), lineHeight: fs(20), marginTop: 4 }}>{m.learn}</Text>
-              <Text style={{ color: C.muted, fontWeight: '600', fontSize: fs(12), lineHeight: fs(18), marginTop: 6, fontStyle: 'italic' }}>{m.after}</Text>
+              <Text style={{ color: C.inkSoft, fontWeight: '600', fontSize: baseFont(14), lineHeight: baseFont(20), marginTop: 4 }}>{m.learn}</Text>
+              <Text style={{ color: C.muted, fontWeight: '600', fontSize: baseFont(12), lineHeight: baseFont(18), marginTop: 6, fontStyle: 'italic' }}>{m.after}</Text>
               <ChunkyButton label={idx + 1 >= MISSIONS.length ? 'VER A LOJA DO TONHO' : 'CONTINUAR'} onPress={next} style={{ marginTop: 12 }} />
             </View>
           )}
@@ -2352,11 +2353,11 @@ function Intro({ onStart, insets }) {
         <View style={s.header}>
           {!focusOn && (
           <View style={s.tag}>
-            <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: fs(11), letterSpacing: 0.6 }}>FASE 4 · CAPÍTULO FINAL</Text>
+            <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: baseFont(11), letterSpacing: 0.6 }}>FASE 4 · CAPÍTULO FINAL</Text>
           </View>
           )}
           <Text style={s.headerTitle}>A inauguração da Loja do Tonho</Text>
-          <Text style={{ color: C.codeIcon, fontWeight: '700', fontSize: fs(12), marginTop: 6 }}>Eventos, avisos e testes</Text>
+          <Text style={{ color: C.codeIcon, fontWeight: '700', fontSize: baseFont(12), marginTop: 6 }}>Eventos, avisos e testes</Text>
         </View>
       </Pop>
 
@@ -2375,7 +2376,7 @@ function Intro({ onStart, insets }) {
       <Pop delay={320}>
         <View style={s.beat}>
           <Ionicons name="git-branch" size={fs(18)} color={C.violet} />
-          <Text style={{ flex: 1, color: C.inkSoft, lineHeight: fs(20), fontSize: fs(13), fontWeight: '600' }}>
+          <Text style={{ flex: 1, color: C.inkSoft, lineHeight: baseFont(20), fontSize: baseFont(13), fontWeight: '600' }}>
             Cinco chamados: investigar, ouvir, avisar, ajustar e liberar.
           </Text>
         </View>
@@ -2406,7 +2407,7 @@ function Result({ stars, mistakes, onDone, insets }) {
               <Ionicons key={n} name={n <= stars ? 'star' : 'star-outline'} size={n === 2 ? 64 : 48} color={n <= stars ? C.yellow : C.line} style={{ marginTop: n === 2 ? 0 : 14 }} />
             ))}
           </View>
-<Text style={{ fontSize: fs(28), fontWeight: '900', color: C.ink, marginTop: 14, textAlign: 'center' }}>
+<Text style={{ fontSize: baseFont(28), fontWeight: '900', color: C.ink, marginTop: 14, textAlign: 'center' }}>
   A loja do Tonho está aberta!
 </Text>
 <Text style={{ color: C.muted, fontWeight: '700', marginTop: 6, textAlign: 'center' }}>
@@ -2417,16 +2418,16 @@ function Result({ stars, mistakes, onDone, insets }) {
 </View>
 
 <View style={{ marginTop: 20, backgroundColor: C.banner, borderRadius: 0, padding: 18, borderWidth: 2, borderColor: C.bannerEdge , borderBottomWidth: 5, borderBottomColor: C.bannerEdge }}>
-  <Text style={{ color: C.synNumber, fontWeight: '900', fontSize: fs(11), letterSpacing: 1 }}>
+  <Text style={{ color: C.synNumber, fontWeight: '900', fontSize: baseFont(11), letterSpacing: 1 }}>
     O QUE FICOU DESSA HISTÓRIA
   </Text>
-  <Text style={{ color: C.white, fontWeight: '900', fontSize: fs(20), lineHeight: fs(28), marginTop: 8 }}>
+  <Text style={{ color: C.white, fontWeight: '900', fontSize: baseFont(20), lineHeight: baseFont(28), marginTop: 8 }}>
     Código sem erro não significa loja sem barreira.
   </Text>
-  <Text style={{ color: C.codeIcon, fontWeight: '600', fontSize: fs(14), lineHeight: fs(22), marginTop: 10 }}>
+  <Text style={{ color: C.codeIcon, fontWeight: '600', fontSize: baseFont(14), lineHeight: baseFont(22), marginTop: 10 }}>
     Um botão, uma frase, um aviso, o tamanho de uma letra. Parece pouca coisa, até alguém não conseguir comprar por causa disso. Cada decisão no código pode abrir uma porta ou deixar alguém do lado de fora.
   </Text>
-  <Text style={{ color: C.codeIcon, fontWeight: '600', fontSize: fs(14), lineHeight: fs(22), marginTop: 10 }}>
+  <Text style={{ color: C.codeIcon, fontWeight: '600', fontSize: baseFont(14), lineHeight: baseFont(22), marginTop: 10 }}>
     Por isso, a gente testa com as pessoas, não tenta adivinhar por elas. E testa tudo junto: às vezes você conserta uma coisa e quebra outra sem nem perceber.
   </Text>
 </View>
@@ -2440,10 +2441,10 @@ function Result({ stars, mistakes, onDone, insets }) {
 <View style={{ marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.violetSoft, borderRadius: 0, padding: 14, borderWidth: 2, borderColor: C.violet }}>
   <Ionicons name="ribbon" size={fs(30)} color={C.violetDark} />
   <View style={{ flex: 1 }}>
-    <Text style={{ color: C.violetDark, fontWeight: '900', fontSize: fs(11), letterSpacing: 1 }}>
+    <Text style={{ color: C.violetDark, fontWeight: '900', fontSize: baseFont(11), letterSpacing: 1 }}>
       NOVO NÍVEL DESBLOQUEADO
     </Text>
-    <Text style={{ color: C.ink, fontWeight: '800', fontSize: fs(15), lineHeight: fs(21) }}>
+    <Text style={{ color: C.ink, fontWeight: '800', fontSize: baseFont(15), lineHeight: baseFont(21) }}>
       Dev pleno: a Cátia confia em você pra encarar problemas de verdade.
     </Text>
   </View>
@@ -2457,8 +2458,8 @@ function Result({ stars, mistakes, onDone, insets }) {
             <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: bg, borderRadius: 0, padding: 12 }}>
               <Ionicons name="checkmark-circle" size={fs(20)} color={fg} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: fg, fontWeight: '900', fontSize: fs(12), letterSpacing: 0.6 }}>{t.toUpperCase()}</Text>
-                <Text style={{ color: C.ink, fontWeight: '700', fontSize: fs(13), lineHeight: fs(19) }}>{d}</Text>
+                <Text style={{ color: fg, fontWeight: '900', fontSize: baseFont(12), letterSpacing: 0.6 }}>{t.toUpperCase()}</Text>
+                <Text style={{ color: C.ink, fontWeight: '700', fontSize: baseFont(13), lineHeight: baseFont(19) }}>{d}</Text>
               </View>
             </View>
           ))}
@@ -2479,10 +2480,10 @@ const makeStyles = () => StyleSheet.create({
   header: { backgroundColor: C.banner, borderRadius: 0, padding: 18, overflow: 'hidden', borderWidth: 2, borderColor: C.bannerEdge , borderBottomWidth: 5, borderBottomColor: C.bannerEdge },
   headerBlob: { position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: 0, backgroundColor: C.bannerBlob },
   tag: { alignSelf: 'flex-start', backgroundColor: C.orangeSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 0 },
-  headerTitle: { color: '#FFF', fontSize: fs(24), fontWeight: '900', marginTop: 10, lineHeight: fs(29), paddingRight: 40 },
-  say: { color: C.ink, fontSize: fs(14), fontWeight: '600', lineHeight: fs(21) },
+  headerTitle: { color: '#FFF', fontSize: baseFont(24), fontWeight: '900', marginTop: 10, lineHeight: baseFont(29), paddingRight: 40 },
+  say: { color: C.ink, fontSize: baseFont(14), fontWeight: '600', lineHeight: baseFont(21) },
   hintBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12, paddingHorizontal: 12, minHeight: 34, borderRadius: 0, backgroundColor: C.orangeSoft },
-  eyebrow: { color: C.muted, fontSize: fs(10), fontWeight: '900', letterSpacing: 1 },
+  eyebrow: { color: C.muted, fontSize: baseFont(10), fontWeight: '900', letterSpacing: 1 },
   dot: { width: 10, height: 10, borderRadius: 0 },
   beat: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: C.violetSoft, borderRadius: 0, padding: 12, marginTop: 16, alignSelf: 'stretch' },
   chip: { paddingHorizontal: 14, minHeight: 46, paddingVertical: 8, borderRadius: 0, justifyContent: 'center', backgroundColor: C.card, borderWidth: 2, borderBottomWidth: 5, borderColor: C.line },

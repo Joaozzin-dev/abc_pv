@@ -5,7 +5,7 @@
  *   if (valeId === 'vale2') return <SemRedeConectado onClose={onClose} />
  */
 import React from 'react'
-import { View, Text } from 'react-native'
+import { AutoScaleView as View, AutoScaleText as Text } from '../lib/themedRN'
 import { useStore } from '../store/useStore'
 import { commitRun } from '../lib/xp'
 import { CHAPTERS } from '../lib/unlocks'

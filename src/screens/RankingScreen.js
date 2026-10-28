@@ -376,7 +376,8 @@ export default function RankingScreen() {
 }
 
 function makeStyles(t) {
-  const f = t.fs
+  // themedRN.Text aplica a escala uma única vez.
+  const f = (n) => n
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: C.bg },
     header: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 10 },

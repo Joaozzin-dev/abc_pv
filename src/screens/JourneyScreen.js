@@ -12,7 +12,8 @@
  * ter duas camadas mexendo nas mesmas cores.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { StyleSheet, Image, Animated, Easing, Dimensions, Modal, View, Text, Pressable, ScrollView } from 'react-native'
+import { StyleSheet, Image, Animated, Easing, Dimensions, Modal } from 'react-native'
+import { ResponsiveView as View, ResponsiveText as Text, ResponsivePressable as Pressable, ResponsiveScrollView as ScrollView } from '../lib/themedRN'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useStore } from '../store/useStore'

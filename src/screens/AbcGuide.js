@@ -3,7 +3,8 @@
  * Substitua pelo conteúdo real quando tiver a tela pronta.
  * Se o arquivo já existir com outro nome, apague este e corrija o import em Root.js.
  */
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native'
+import { StyleSheet } from 'react-native'
+import { AutoScaleView as View, AutoScaleText as Text, AutoScaleScrollView as ScrollView, AutoScalePressable as Pressable } from '../lib/themedRN'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useStore } from '../store/useStore'
 

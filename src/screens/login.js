@@ -17,20 +17,13 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Modal,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  AccessibilityInfo,
-  Animated,
-  Easing,
+  StyleSheet, Modal, KeyboardAvoidingView, Platform, ActivityIndicator,
+  AccessibilityInfo, Animated, Easing,
 } from 'react-native'
+import {
+  ResponsiveView as View, ResponsiveText as Text, ResponsiveTextInput as TextInput,
+  ResponsivePressable as Pressable, ResponsiveScrollView as ScrollView,
+} from '../lib/themedRN'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useStore } from '../store/useStore'

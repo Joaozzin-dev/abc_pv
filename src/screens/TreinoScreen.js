@@ -10,7 +10,8 @@
  * achar o erro, ligar pares e tocar na posição do vetor. Música igual à das fases (music).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Animated, Modal, Platform, StyleSheet } from 'react-native'
+import { ResponsivePressable as Pressable, ResponsiveScrollView as ScrollView, ResponsiveText as Text, ResponsiveView as View, scaleFontSize } from '../lib/themedRN'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -233,7 +234,7 @@ function ChoiceQ({ q, p, st, done, onResolve }) {
             accessibilityLabel={o}
             style={[st.opt, isTf && { flex: 1, minHeight: 76, justifyContent: 'center' }, show && isRight && st.optOk, show && picked === o && !isRight && st.optBad]}
           >
-            <Text style={[st.optText, isTf && { textAlign: 'center', fontSize: 17 }, isCode(o) && { fontFamily: MONO }]}>{o}</Text>
+            <Text style={[st.optText, isTf && { textAlign: 'center', fontSize: scaleFontSize(17) }, isCode(o) && { fontFamily: MONO }]}>{o}</Text>
             {show && isRight && !isTf ? <Ionicons name="checkmark-circle" size={22} color={p.greenDark} /> : null}
             {show && picked === o && !isRight && !isTf ? <Ionicons name="close-circle" size={22} color={p.red} /> : null}
           </Pressable>
@@ -319,7 +320,7 @@ function CellsQ({ q, p, st, done, onResolve }) {
         return (
           <Pressable key={i} onPress={() => pick(i)} accessibilityRole="button" accessibilityLabel={`Posição ${i}, valor ${c}`} style={{ alignItems: 'center' }}>
             <View style={[st.opt, { minHeight: 64, minWidth: 58, paddingHorizontal: 10, justifyContent: 'center' }, right && st.optOk, bad && st.optBad]}>
-              <Text style={[st.optText, { flex: 0, fontFamily: MONO, fontSize: 18 }]}>{c}</Text>
+              <Text style={[st.optText, { flex: 0, fontFamily: MONO, fontSize: scaleFontSize(18) }]}>{c}</Text>
             </View>
             <Text style={[st.small, { marginTop: 4, fontFamily: MONO }]}>{i}</Text>
           </Pressable>
@@ -362,9 +363,9 @@ function OrderQ({ q, p, st, done, onResolve }) {
         return (
           <Pressable key={it.i} onPress={() => tap(it)} accessibilityRole="button" accessibilityLabel={it.text} style={[st.opt, ok && st.optOk, bad === it.i && st.optBad, should && st.optOk]}>
             <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: ok ? p.green : p.line, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: ok ? p.onGreen : p.muted, fontWeight: '900', fontSize: 13 }}>{ok ? pos + 1 : '·'}</Text>
+              <Text style={{ color: ok ? p.onGreen : p.muted, fontWeight: '900', fontSize: scaleFontSize(13) }}>{ok ? pos + 1 : '·'}</Text>
             </View>
-            <Text style={[st.optText, isCode(it.text) && { fontFamily: MONO, fontSize: 13 }]}>{it.text}</Text>
+            <Text style={[st.optText, isCode(it.text) && { fontFamily: MONO, fontSize: scaleFontSize(13) }]}>{it.text}</Text>
           </Pressable>
         )
       })}
@@ -483,14 +484,14 @@ function MatchQ({ q, p, st, done, onResolve }) {
       <View style={{ flex: 1, gap: 10 }}>
         {q.pairs.map((pr, i) => (
           <Pressable key={i} onPress={() => tapL(i)} accessibilityRole="button" accessibilityLabel={pr[0]} style={[st.opt, { justifyContent: 'center' }, okIdx.includes(i) && st.optOk, sel === i && st.optSel]}>
-            <Text style={[st.optText, { textAlign: 'center', fontFamily: MONO, fontSize: 14 }]}>{pr[0]}</Text>
+            <Text style={[st.optText, { textAlign: 'center', fontFamily: MONO, fontSize: scaleFontSize(14) }]}>{pr[0]}</Text>
           </Pressable>
         ))}
       </View>
       <View style={{ flex: 1.3, gap: 10 }}>
         {right.map((r) => (
           <Pressable key={r.i} onPress={() => tapR(r.i)} accessibilityRole="button" accessibilityLabel={r.text} style={[st.opt, { justifyContent: 'center' }, okIdx.includes(r.i) && st.optOk, flash === r.i && st.optBad]}>
-            <Text style={[st.optText, { fontSize: 13, textAlign: 'center' }]}>{r.text}</Text>
+            <Text style={[st.optText, { fontSize: scaleFontSize(13), textAlign: 'center' }]}>{r.text}</Text>
           </Pressable>
         ))}
       </View>
@@ -999,7 +1000,7 @@ export default function TreinoScreen({ onClose }) {
                 {lessonStage.lesson.map((ln, i) => (
                   <View key={i} style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
                     <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: p.violetSoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ color: p.violet, fontWeight: '900', fontSize: 13 }}>{i + 1}</Text>
+                      <Text style={{ color: p.violet, fontWeight: '900', fontSize: scaleFontSize(13) }}>{i + 1}</Text>
                     </View>
                     <Text style={{ flex: 1, color: p.ink, fontWeight: '600', fontSize: f(15), lineHeight: f(22) }}>{ln}</Text>
                   </View>

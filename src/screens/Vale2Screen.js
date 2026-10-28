@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View, Text, ScrollView, StyleSheet, AccessibilityInfo, AppState, KeyboardAvoidingView, Platform } from 'react-native'
+import { StyleSheet, AccessibilityInfo, AppState, KeyboardAvoidingView, Platform } from 'react-native'
+import { AutoScaleView as View, AutoScaleText as Text, AutoScaleScrollView as ScrollView } from '../lib/themedRN'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { BANK } from '../lib/semRede/bank.js'

@@ -8,7 +8,8 @@
  * Cada frase aqui descreve algo que o backend precisa fazer de verdade (retenção, exclusão, etc.).
  */
 import { useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from 'react-native'
+import { StyleSheet, Linking } from 'react-native'
+import { ResponsiveView as View, ResponsiveText as Text, ResponsiveScrollView as ScrollView, ResponsivePressable as Pressable } from '../lib/themedRN'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 

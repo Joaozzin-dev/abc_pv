@@ -45,7 +45,7 @@ export default function ListenButton({ text, style }) {
         <PixelBox fill={on ? C.primary : C.card} edge={on ? C.primaryDark : C.line} shadow={on ? C.primaryDark : C.line} pad={PX} pressed={pressed}>
           <View style={{ minHeight: t.touch - 12, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 }}>
             <Ionicons name={on ? 'stop-circle' : 'volume-high'} size={t.fs(18)} color={on ? C.onPrimary : C.inkSoft} />
-            <Text style={{ color: on ? C.onPrimary : C.inkSoft, fontWeight: '900', fontSize: t.fs(13), letterSpacing: 0.6 }}>{on ? 'PARAR' : 'OUVIR'}</Text>
+            <Text style={{ color: on ? C.onPrimary : C.inkSoft, fontWeight: '900', fontSize: 13, letterSpacing: 0.6 }}>{on ? 'PARAR' : 'OUVIR'}</Text>
           </View>
         </PixelBox>
       )}

@@ -21,6 +21,7 @@ import { useTheme } from '../screens/ProfileScreen'
 // escala de texto do tema (atualizada a cada render da fase)
 let fs = (n) => n
 let cs = (n) => n // texto de código
+const baseFont = (n) => n
 let focusOn = false // modo foco
 import { CoachOverlay, CoachTarget, useCoach } from '../components/CoachMarks'
 import GuidePanel from '../components/GuidePanel'
@@ -124,7 +125,7 @@ function ChunkyButtonBase({ label, onPress, tone = 'green', icon, style, disable
         <PixelBox fill={k.face} edge={k.base} shadow={k.base} pad={PX} pressed={pressed}>
           <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
             {icon ? <Ionicons name={icon} size={fs(20)} color={k.text} /> : null}
-            <Text style={{ color: k.text, fontWeight: '900', fontSize: fs(15), letterSpacing: 0.8, textAlign: 'center' }}>{label}</Text>
+            <Text style={{ color: k.text, fontWeight: '900', fontSize: baseFont(15), letterSpacing: 0.8, textAlign: 'center' }}>{label}</Text>
           </View>
         </PixelBox>
       )}
@@ -258,7 +259,7 @@ function Bubble({ who, label, tone, children }) {
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
       <Face who={who} />
       <PixelBox fill={C.card} edge={tone} shadow={tone} pad={12} style={{ flex: 1 }}>
-        <Text style={{ color: tone, fontWeight: '900', fontSize: fs(10), letterSpacing: 1, marginBottom: 4 }}>{label}</Text>
+        <Text style={{ color: tone, fontWeight: '900', fontSize: baseFont(10), letterSpacing: 1, marginBottom: 4 }}>{label}</Text>
         {children}
       </PixelBox>
     </View>
@@ -276,7 +277,7 @@ function Msg({ tone = 'red', text }) {
     <PixelBox fill={t.bg} edge={t.bd} shadow={t.bd} pad={12} style={{ marginTop: 12 }}>
       <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
         <Ionicons name={t.icon} size={fs(20)} color={t.fg} />
-        <Text style={{ flex: 1, color: t.fg, fontWeight: '700', fontSize: fs(13), lineHeight: fs(19) }}>{text}</Text>
+        <Text style={{ flex: 1, color: t.fg, fontWeight: '700', fontSize: baseFont(13), lineHeight: baseFont(19) }}>{text}</Text>
       </View>
     </PixelBox>
   )
@@ -357,7 +358,7 @@ function StoreScreen({ lines = [], lit, emptyText = 'Tela apagada…' }) {
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
         <Ionicons name="tv" size={fs(14)} color={lit ? C.success : C.codeMuted} />
-        <Text style={{ color: lit ? C.success : C.codeMuted, fontWeight: '900', fontSize: fs(10), letterSpacing: 1 }}>
+        <Text style={{ color: lit ? C.success : C.codeMuted, fontWeight: '900', fontSize: baseFont(10), letterSpacing: 1 }}>
           TELA DA LOJA DO TONHO
         </Text>
       </View>
@@ -534,7 +535,7 @@ function DragOrder({ onMistake, onSolved, lock }) {
 
   return (
     <Animated.View style={shake}>
-      <Text style={{ color: C.muted, fontWeight: '800', fontSize: fs(12), marginBottom: 8, letterSpacing: 0.4 }}>ARRASTE AS LINHAS · ORDEM DO PROGRAMA</Text>
+      <Text style={{ color: C.muted, fontWeight: '800', fontSize: baseFont(12), marginBottom: 8, letterSpacing: 0.4 }}>ARRASTE AS LINHAS · ORDEM DO PROGRAMA</Text>
       <CodeCard title="loja.abc" target="main">
         <View style={{ padding: 12 }}>
           <View style={{ height: n * STEP - 8 }}>
@@ -628,7 +629,7 @@ function FillBlanks({ onMistake, onSolved }) {
 
   return (
     <Animated.View style={shake}>
-      <Text style={{ color: C.muted, fontWeight: '800', fontSize: fs(12), marginBottom: 8, letterSpacing: 0.4 }}>TOQUE NO ESPAÇO VAZIO · ESCOLHA A PEÇA</Text>
+      <Text style={{ color: C.muted, fontWeight: '800', fontSize: baseFont(12), marginBottom: 8, letterSpacing: 0.4 }}>TOQUE NO ESPAÇO VAZIO · ESCOLHA A PEÇA</Text>
       <CodeCard title="preco_do_fone.abc" target="main">
         <View style={{ paddingVertical: 10 }}>
           {FILL_LINES.map((line, li) => (
@@ -657,7 +658,7 @@ function FillBlanks({ onMistake, onSolved }) {
                       borderColor: filled[seg.b] ? C.success : sel === seg.b ? C.blue : C.orange,
                     }}
                   >
-                    {filled[seg.b] ? <Colored text={filled[seg.b]} size={13} /> : <Text style={{ color: C.codeMuted, fontSize: fs(12) }}>?</Text>}
+                    {filled[seg.b] ? <Colored text={filled[seg.b]} size={13} /> : <Text style={{ color: C.codeMuted, fontSize: baseFont(12) }}>?</Text>}
                   </Pressable>
                 ) : (
                   <Colored key={si} text={seg.t} size={13} />
@@ -701,12 +702,12 @@ function FillBlanks({ onMistake, onSolved }) {
           <Headphones size={64} />
           <View style={{ flex: 1 }}>
             {filled.b1 ? (
-              <Text style={{ fontWeight: '900', color: C.ink, fontSize: fs(15) }}>Fone Bluetooth</Text>
+              <Text style={{ fontWeight: '900', color: C.ink, fontSize: baseFont(15) }}>Fone Bluetooth</Text>
             ) : (
               <View style={s.skel} />
             )}
             {filled.b2 ? (
-              <Text style={{ fontWeight: '800', color: C.successDark, fontSize: fs(18), marginTop: 4 }}>R$ 299,90</Text>
+              <Text style={{ fontWeight: '800', color: C.successDark, fontSize: baseFont(18), marginTop: 4 }}>R$ 299,90</Text>
             ) : (
               <View style={[s.skel, { width: '40%', marginTop: 8 }]} />
             )}
@@ -770,7 +771,7 @@ function Investigate({ onMistake, onSolved }) {
       </View>
 
       <Text style={[s.eyebrow, { marginBottom: 8 }]}>TOQUE NA LINHA QUE ESTÁ CAUSANDO O PROBLEMA</Text>
-      <Text style={{ color: C.muted, fontWeight: '800', fontSize: fs(12), marginBottom: 8, letterSpacing: 0.4 }}>TOQUE NA LINHA QUE ESTÁ ERRADA</Text>
+      <Text style={{ color: C.muted, fontWeight: '800', fontSize: baseFont(12), marginBottom: 8, letterSpacing: 0.4 }}>TOQUE NA LINHA QUE ESTÁ ERRADA</Text>
       <CodeCard title="pedido.abc" target="main">
         <View style={{ paddingVertical: 8 }}>
           {INV_LINES.map((l) => {
@@ -898,7 +899,7 @@ function WriteCode({ onMistake, onSolved }) {
 
   return (
     <Animated.View style={shake}>
-      <Text style={{ color: C.muted, fontWeight: '800', fontSize: fs(12), marginBottom: 8, letterSpacing: 0.4 }}>COMPLETE A LINHA · DEPOIS VERIFICAR</Text>
+      <Text style={{ color: C.muted, fontWeight: '800', fontSize: baseFont(12), marginBottom: 8, letterSpacing: 0.4 }}>COMPLETE A LINHA · DEPOIS VERIFICAR</Text>
       <CodeCard title="vitrine.abc" target="main">
         <View style={{ padding: 12 }}>
           {[
@@ -910,7 +911,7 @@ function WriteCode({ onMistake, onSolved }) {
             '   nome <- "Fone Bluetooth"',
             '   preco <- 299.9',
           ].map((l, i) => (
-            <Colored key={i} text={l} size={13} style={{ lineHeight: fs(22) }} />
+            <Colored key={i} text={l} size={13} style={{ lineHeight: baseFont(22) }} />
           ))}
           <View
             style={{
@@ -939,7 +940,7 @@ function WriteCode({ onMistake, onSolved }) {
               style={{ fontFamily: MONO, fontSize: cs(14), color: C.codeText, minHeight: 56, paddingHorizontal: 12, paddingVertical: 10 }}
             />
           </View>
-          <Colored text="fim" size={13} style={{ lineHeight: fs(22) }} />
+          <Colored text="fim" size={13} style={{ lineHeight: baseFont(22) }} />
         </View>
       </CodeCard>
 
@@ -1274,7 +1275,7 @@ export default function Fase1({ onClose, onFinish }) {
         </View>
         <View style={s.mistakeChip}>
           <Ionicons name="bug" size={fs(16)} color={C.errorDark} />
-          <Text style={{ color: C.errorDark, fontWeight: '900', fontSize: fs(14) }}>{mistakes}</Text>
+          <Text style={{ color: C.errorDark, fontWeight: '900', fontSize: baseFont(14) }}>{mistakes}</Text>
         </View>
       </View>
       <Checker tint={C.primary} n={26} h={8} />
@@ -1297,13 +1298,13 @@ export default function Fase1({ onClose, onFinish }) {
               <View style={s.header} accessible accessibilityRole="header" accessibilityLabel={`Fase 1, missão ${idx + 1} de ${MISSIONS.length}: ${m.title}. ${m.mech}`}>
                 {!focusOn && (
                 <View style={s.tag}>
-                  <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: fs(11), letterSpacing: 0.6 }}>
+                  <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: baseFont(11), letterSpacing: 0.6 }}>
                     FASE 1 · {idx + 1} DE {MISSIONS.length}
                   </Text>
                 </View>
                 )}
                     <Text style={s.headerTitle }>{m.title}</Text>
-                <Text style={{ color: C.synNumber, fontWeight: '800', fontSize: fs(13), marginTop: 8 }}>👉 {m.mech}</Text>
+                <Text style={{ color: C.synNumber, fontWeight: '800', fontSize: baseFont(13), marginTop: 8 }}>👉 {m.mech}</Text>
               </View>
             </Pop>
             <ListenButton style={{ marginTop: 10 }} text={`Fase 1, missão ${idx + 1} de ${MISSIONS.length}. ${m.title}. ${m.mech}. ${focusOn ? '' : m.say}`} />
@@ -1311,7 +1312,7 @@ export default function Fase1({ onClose, onFinish }) {
             {!focusOn && (
             <Pop key={`b${idx}`} delay={120} style={{ marginTop: 16 }}>
               <Bubble who={m.who} label={m.label} tone={m.tone}>
-                <Text style={{ color: C.ink, fontSize: fs(14), fontWeight: '600', lineHeight: fs(21) }}>{m.say}</Text>
+                <Text style={{ color: C.ink, fontSize: baseFont(14), fontWeight: '600', lineHeight: baseFont(21) }}>{m.say}</Text>
               </Bubble>
             </Pop>
             )}
@@ -1330,9 +1331,9 @@ export default function Fase1({ onClose, onFinish }) {
             <View style={[s.feedback, { paddingBottom: Math.max(insets.bottom, 12) }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name="checkmark-circle" size={fs(26)} color={C.successDark} />
-                <Text style={{ color: C.successDark, fontWeight: '900', fontSize: fs(18) }}>Muito bem!</Text>
+                <Text style={{ color: C.successDark, fontWeight: '900', fontSize: baseFont(18) }}>Muito bem!</Text>
               </View>
-              <Text style={{ color: C.inkSoft, fontWeight: '600', fontSize: fs(14), lineHeight: fs(20), marginTop: 4 }}>{m.learn}</Text>
+              <Text style={{ color: C.inkSoft, fontWeight: '600', fontSize: baseFont(14), lineHeight: baseFont(20), marginTop: 4 }}>{m.learn}</Text>
               <ChunkyButton
                 label={idx + 1 >= MISSIONS.length ? 'CONCLUIR FASE' : 'CONTINUAR'}
                 onPress={next}
@@ -1363,7 +1364,7 @@ function Result({ stars, mistakes, onDone, insets }) {
               <Ionicons key={n} name={n <= stars ? 'star' : 'star-outline'} size={n === 2 ? 64 : 48} color={n <= stars ? C.yellow : C.line} style={{ marginTop: n === 2 ? 0 : 14 }} />
             ))}
           </View>
-          <Text style={{ fontSize: fs(28), fontWeight: '900', color: C.ink, marginTop: 14, textAlign: 'center' }}>Fase 1 concluída!</Text>
+          <Text style={{ fontSize: baseFont(28), fontWeight: '900', color: C.ink, marginTop: 14, textAlign: 'center' }}>Fase 1 concluída!</Text>
           <Text style={{ color: C.muted, fontWeight: '700', marginTop: 6, textAlign: 'center' }}>
             {mistakes === 0 ? 'Sem nenhum erro. Tonho está impressionado!' : `${mistakes} ${mistakes === 1 ? 'erro' : 'erros'} no caminho. Aprender é isso!`}
           </Text>
@@ -1409,7 +1410,7 @@ const makeStyles = () => StyleSheet.create({
   },
   headerBlob: { position: 'absolute', right: -40, top: -50, width: 150, height: 150, borderRadius: 0, backgroundColor: C.bannerBlob },
   tag: { alignSelf: 'flex-start', backgroundColor: C.orangeSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 0 },
-  headerTitle: { color: '#FFF', fontSize: fs(24), fontWeight: '900', marginTop: 10, lineHeight: fs(29), paddingRight: 40 },
+  headerTitle: { color: '#FFF', fontSize: baseFont(24), fontWeight: '900', marginTop: 10, lineHeight: baseFont(29), paddingRight: 40 },
   hintBtn: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -1421,7 +1422,7 @@ const makeStyles = () => StyleSheet.create({
     borderRadius: 0,
     backgroundColor: C.orangeSoft,
   },
-  eyebrow: { color: C.muted, fontSize: fs(10), fontWeight: '900', letterSpacing: 1 },
+  eyebrow: { color: C.muted, fontSize: baseFont(10), fontWeight: '900', letterSpacing: 1 },
   dot: { width: 10, height: 10, borderRadius: 0 },
   arrow: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
   term: { color: C.codeText, fontFamily: MONO, fontSize: cs(13), lineHeight: cs(20) },

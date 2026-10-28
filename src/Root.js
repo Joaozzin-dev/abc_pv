@@ -4,7 +4,8 @@
  * e logout automático se a sessão expirar.
  */
 import { useEffect, useState } from 'react'
-import { View, Text, Pressable, StyleSheet, Platform, Linking } from 'react-native'
+import { StyleSheet, Platform, Linking } from 'react-native'
+import { ResponsiveView as View, ResponsiveText as Text, ResponsivePressable as Pressable } from './lib/themedRN'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useStore } from './store/useStore'
@@ -15,7 +16,7 @@ import { sfx } from './lib/sounds'
 import { startSocial, stopSocial, recordPhaseTime } from './lib/social'
 import { installFeedback, setHapticsEnabled } from './lib/feedback'
 import { setReduceMotion } from './lib/motion'
-import { setCurrentTheme, themeSignature } from './lib/themedRN'
+import { setCurrentTheme } from './lib/themedRN'
 import { C } from './lib/colors'
 import { startCloudSync, flushCloudSync, clearLocalUserData } from './lib/cloud'
 import { startTracking, stopTracking, trackScreen, track, phaseStart, phaseEnd, phaseOpen } from './lib/analytics'
@@ -210,7 +211,7 @@ export default function Root() {
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
       <View style={styles.body}>
-        <Screen key={`${screen}:${themeSignature(t)}`} {...props} />
+        <Screen key={screen} {...props} />
       </View>
 
       {showTabs && (

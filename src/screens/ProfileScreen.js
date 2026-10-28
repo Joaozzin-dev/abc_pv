@@ -15,7 +15,7 @@ import perfil4 from '../assets/perfil4.jpeg'
 import perfil5 from '../assets/perfil5.jpeg'
 import duo from '../assets/duo.png'
 import { Children, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { AccessibilityInfo, Image, Linking, Modal, Platform, StyleSheet, Switch, useColorScheme } from 'react-native'
+import { AccessibilityInfo, Image, Linking, Modal, Platform, StyleSheet, Switch, useColorScheme, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { View, Text, Pressable, ScrollView, Ionicons } from '../lib/themedRN'
@@ -107,8 +107,7 @@ export function useTheme() {
       touch: st.bigTargets ? 60 : 48,
       reduce: st.reduceMotion || sysReduce,
       fs: (n) => Math.round(n * scale),
-      // texto de código: acompanha o tamanho do texto e tem ajuste próprio
-      cs: (n) => Math.round(n * scale * (st.codeScale || 1)),
+      cs: (n) => Math.round(n * (st.codeScale || 1)),
       focus: !!st.focusMode,
       read: !!st.readAloud,
     }
@@ -399,17 +398,29 @@ function Tile({ icon, glyph, color, n, l, onPress, label }) {
 // Painel inferior (modais): faixa quadriculada no topo, título, conteúdo e botão FECHAR.
 function Sheet({ visible, onClose, title, sub, children, insets }) {
   const [t, s] = useS()
+  const { height: windowHeight } = useWindowDimensions()
   return (
     <Modal visible={visible} transparent animationType={t.reduce ? 'none' : 'slide'} onRequestClose={onClose}>
       <Pressable style={s.modalBg} onPress={onClose} accessibilityLabel="Fechar" accessibilityRole="button">
-        <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 16 }]} onPress={() => {}} accessible={false}>
+        <Pressable
+          style={[s.sheet, { paddingBottom: insets.bottom + 16, maxHeight: windowHeight - insets.top - 12 }]}
+          onPress={() => {}}
+          accessible={false}
+        >
           <View style={{ marginHorizontal: -20, marginTop: -20, marginBottom: 16 }}>
             <Checker tint={C.primary} n={26} h={10} />
           </View>
-          {title ? <Text style={s.modalTitle} accessibilityRole="header">{title}</Text> : null}
-          {sub ? <Text style={s.modalSub}>{sub}</Text> : null}
-          {children}
-          <Btn label="FECHAR" onPress={onClose} color={C.primary} dark={C.primaryDark} ink={C.onPrimary} fs={t.fs} touch={t.touch} style={{ marginTop: 18 }} />
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={{ paddingBottom: 8 }}
+            showsVerticalScrollIndicator
+            keyboardShouldPersistTaps="handled"
+          >
+            {title ? <Text style={s.modalTitle} accessibilityRole="header">{title}</Text> : null}
+            {sub ? <Text style={s.modalSub}>{sub}</Text> : null}
+            {children}
+          </ScrollView>
+          <Btn label="FECHAR" onPress={onClose} color={C.primary} dark={C.primaryDark} ink={C.onPrimary} touch={t.touch} style={{ marginTop: 12 }} />
         </Pressable>
       </Pressable>
     </Modal>
@@ -517,7 +528,6 @@ function AccessibilityScreen({ onClose }) {
           dark={C.line}
           ink={C.inkSoft}
           glyph={null}
-          fs={t.fs}
           touch={t.touch}
           style={{ marginTop: 4 }}
         />
@@ -1090,7 +1100,7 @@ export default function ProfileScreen({ onSignOut }) {
 }
 
 function makeStyles(t) {
-  const f = t.fs
+  const f = (n) => n
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: C.bg, minHeight: 0 },
     header: { alignItems: 'center', paddingBottom: 18 },

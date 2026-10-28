@@ -15,7 +15,8 @@
  *  - aparece uma vez por missão; coach.reopen() chama de novo (botão "?")
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { View, Text, Pressable, StyleSheet, Animated, Easing, Modal, useWindowDimensions } from 'react-native'
+import { StyleSheet, Animated, Easing, Modal, useWindowDimensions } from 'react-native'
+import { AutoScaleView as View, AutoScaleText as Text, AutoScalePressable as Pressable } from '../lib/themedRN'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { C } from '../lib/colors'
 import { useTheme } from '../screens/ProfileScreen'

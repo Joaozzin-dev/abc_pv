@@ -10,7 +10,8 @@
  * - Imagem do mascote: src/assets/duo.png.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Animated, Easing, StyleSheet, useWindowDimensions } from 'react-native'
+import { ResponsivePressable as Pressable, ResponsiveText as Text, ResponsiveView as View } from '../lib/themedRN'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useStore } from '../store/useStore'

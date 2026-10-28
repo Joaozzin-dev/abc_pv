@@ -3,15 +3,8 @@
  * Botão "?" flutuante + folha com passos em ícones / chips de código.
  */
 import { useMemo, useState } from 'react'
-import {
-  View,
-  Text,
-  Pressable,
-  Modal,
-  StyleSheet,
-  ScrollView,
-  Platform,
-} from 'react-native'
+import { Modal, StyleSheet, Platform } from 'react-native'
+import { AutoScaleView as View, AutoScaleText as Text, AutoScalePressable as Pressable, AutoScaleScrollView as ScrollView } from '../lib/themedRN'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { C } from '../lib/colors'

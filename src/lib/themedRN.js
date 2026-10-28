@@ -27,6 +27,8 @@ export const setCurrentTheme = (t) => {
   current = t
 }
 
+export const scaleFontSize = (n) => (typeof current?.fs === 'function' ? current.fs(n) : n)
+
 export function themeSignature(t) {
   if (!t) return 'none'
   const c = t.c || {}
@@ -34,8 +36,6 @@ export function themeSignature(t) {
 }
 
 /* ---------- cores ---------- */
-// Todas as cores vêm de lib/colors.js. As telas escrevem valores de `C` (tema claro); aqui cada
-// valor é trocado pelo token equivalente do tema ativo (REMAP_FILL / REMAP_TEXT).
 const BG_KEYS = new Set([
   'backgroundColor', 'borderColor', 'borderTopColor', 'borderBottomColor',
   'borderLeftColor', 'borderRightColor', 'borderStartColor', 'borderEndColor',
@@ -74,11 +74,52 @@ function derive(t) {
 }
 
 const NestedText = createContext(false)
+const clampRatio = (ratio) => Math.min(Math.max(ratio || 1, 1), 1.75)
 
-function remap(style, d, { isText, isPress, nested }) {
-  if (!d || d.identity) return style
+function adaptLayout(style, d, { isText = false } = {}) {
   const f = StyleSheet.flatten(style) || {}
   const out = { ...f }
+  if (!d || d.ratio <= 1.01) return out
+  const ratio = clampRatio(d.ratio)
+
+  if (isText && f.flex == null && f.flexShrink == null) out.flexShrink = 1
+  if (ratio >= 1.25 && f.flexDirection === 'row' && f.flexWrap == null) out.flexWrap = 'wrap'
+
+  const scaled = (n) => typeof n === 'number' ? Math.ceil(n * ratio) : n
+  if (typeof f.padding === 'number' && typeof f.paddingVertical !== 'number') {
+    out.paddingTop = scaled(f.paddingTop ?? f.padding)
+    out.paddingBottom = scaled(f.paddingBottom ?? f.padding)
+  }
+  for (const key of ['paddingVertical', 'paddingTop', 'paddingBottom', 'rowGap']) {
+    if (typeof f[key] === 'number') out[key] = scaled(f[key])
+  }
+
+  if (typeof f.minHeight === 'number' && f.minHeight >= 24 && f.minHeight <= 160) {
+    out.minHeight = scaled(f.minHeight)
+  }
+  if (typeof f.height === 'number' && f.height >= 22 && f.height <= 140) {
+    const isSquare = typeof f.width === 'number' && Math.abs(f.width - f.height) < 3
+    if (!isSquare) out.height = scaled(f.height)
+  }
+  if (typeof f.maxHeight === 'number' && f.maxHeight >= 32 && f.maxHeight <= 420) {
+    out.maxHeight = scaled(f.maxHeight)
+  }
+  return out
+}
+
+function scaleTypography(style, d) {
+  const f = StyleSheet.flatten(style) || {}
+  const out = adaptLayout(f, d, { isText: true })
+  if (!d || d.ratio === 1) return out
+  if (typeof f.fontSize === 'number') out.fontSize = Math.round(f.fontSize * d.ratio)
+  if (typeof f.lineHeight === 'number') out.lineHeight = Math.round(f.lineHeight * d.ratio)
+  return out
+}
+
+function remap(style, d, { isText, isPress, nested, scaleFont = true } = {}) {
+  if (!d || d.identity) return style
+  const f = StyleSheet.flatten(style) || {}
+  const out = adaptLayout(f, d, { isText })
   for (const k in f) {
     const v = f[k]
     if (typeof v === 'string') {
@@ -92,7 +133,7 @@ function remap(style, d, { isText, isPress, nested }) {
     }
   }
   if (isText) {
-    if (d.ratio !== 1) {
+    if (scaleFont && d.ratio !== 1) {
       if (typeof f.fontSize === 'number') out.fontSize = Math.round(f.fontSize * d.ratio)
       if (typeof f.lineHeight === 'number') out.lineHeight = Math.round(f.lineHeight * d.ratio)
     }
@@ -104,19 +145,26 @@ function remap(style, d, { isText, isPress, nested }) {
     }
     if (typeof f.borderBottomWidth === 'number' && f.borderBottomWidth > 0) out.borderBottomWidth = Math.max(f.borderBottomWidth, d.bw + 2)
   }
-  if (isPress && d.touch && typeof f.minHeight === 'number' && f.minHeight >= 36) out.minHeight = Math.max(f.minHeight, d.touch)
+  if (isPress && d.touch && typeof f.minHeight === 'number' && f.minHeight >= 36) out.minHeight = Math.max(out.minHeight || 0, d.touch)
   return out
 }
 
-/* ---------- componentes ---------- */
+function multilineProps(props, d) {
+  if (!d || d.ratio < 1.1 || props.numberOfLines !== 1) return props
+  const { numberOfLines, ellipsizeMode, ...rest } = props
+  return rest
+}
+
 export const View = forwardRef(function View({ style, ...p }, ref) {
   return <RNView ref={ref} {...p} style={remap(style, derive(current), {})} />
 })
 
-export const Text = forwardRef(function Text({ style, children, ...p }, ref) {
+export const Text = forwardRef(function Text({ style, children, ...props }, ref) {
   const nested = useContext(NestedText)
+  const d = derive(current)
+  const p = multilineProps(props, d)
   return (
-    <RNText ref={ref} {...p} style={remap(style, derive(current), { isText: true, nested })}>
+    <RNText ref={ref} {...p} style={remap(style, d, { isText: true, nested })}>
       <NestedText.Provider value>{children}</NestedText.Provider>
     </RNText>
   )
@@ -151,3 +199,43 @@ export function Ionicons({ color, ...p }) {
   const mapped = color && d ? d.text[String(color).toLowerCase()] || color : color || d?.darkInk || undefined
   return <RNIonicons {...p} color={mapped} />
 }
+
+export const ResponsiveView = forwardRef(function ResponsiveView({ style, ...p }, ref) {
+  const d = derive(current)
+  return <RNView ref={ref} {...p} style={adaptLayout(style, d)} />
+})
+
+export const ResponsiveText = forwardRef(function ResponsiveText({ style, children, ...props }, ref) {
+  const d = derive(current)
+  const p = multilineProps(props, d)
+  return <RNText ref={ref} {...p} style={adaptLayout(style, d, { isText: true })}>{children}</RNText>
+})
+
+export const ResponsiveTextInput = forwardRef(function ResponsiveTextInput({ style, ...p }, ref) {
+  const d = derive(current)
+  return <RNTextInput ref={ref} {...p} style={adaptLayout(style, d, { isText: true })} />
+})
+
+export const ResponsivePressable = forwardRef(function ResponsivePressable({ style, ...p }, ref) {
+  const d = derive(current)
+  const fn = typeof style === 'function'
+  return <RNPressable ref={ref} {...p} style={fn ? (st) => adaptLayout(style(st), d) : adaptLayout(style, d)} />
+})
+
+export const ResponsiveScrollView = forwardRef(function ResponsiveScrollView({ style, contentContainerStyle, ...p }, ref) {
+  const d = derive(current)
+  return <RNScrollView ref={ref} {...p} style={adaptLayout(style, d)} contentContainerStyle={adaptLayout(contentContainerStyle, d)} />
+})
+
+export const AutoScaleView = ResponsiveView
+export const AutoScalePressable = ResponsivePressable
+export const AutoScaleScrollView = ResponsiveScrollView
+export const AutoScaleText = forwardRef(function AutoScaleText({ style, children, ...props }, ref) {
+  const d = derive(current)
+  const p = multilineProps(props, d)
+  return <RNText ref={ref} {...p} style={scaleTypography(style, d)}>{children}</RNText>
+})
+export const AutoScaleTextInput = forwardRef(function AutoScaleTextInput({ style, ...p }, ref) {
+  const d = derive(current)
+  return <RNTextInput ref={ref} {...p} style={scaleTypography(style, d)} />
+})
