@@ -1307,7 +1307,7 @@ export default function Fase1({ onClose, onFinish }) {
                 <Text style={{ color: C.synNumber, fontWeight: '800', fontSize: baseFont(13), marginTop: 8 }}>👉 {m.mech}</Text>
               </View>
             </Pop>
-            <ListenButton style={{ marginTop: 10 }} text={`Fase 1, missão ${idx + 1} de ${MISSIONS.length}. ${m.title}. ${m.mech}. ${focusOn ? '' : m.say}`} />
+            <ListenButton key={`fase1-${idx}`} style={{ marginTop: 10 }} phase={1} missionNumber={idx + 1} totalMissions={MISSIONS.length} mission={m} focusMode={focusOn} />
 
             {!focusOn && (
             <Pop key={`b${idx}`} delay={120} style={{ marginTop: 16 }}>

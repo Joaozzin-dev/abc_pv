@@ -40,7 +40,11 @@ import {
 /* =====================================================================
  * CONFIGURAÇÕES + TEMA (compartilhados pelo app inteiro)
  * ===================================================================== */
-const SETTINGS_KEY = 'settings:v1'
+const SETTINGS_KEY = 'settings:v2'
+const LEGACY_SETTINGS_KEY = 'settings:v1'
+let activeSettingsUserId = null
+let settingsLoadGeneration = 0
+const settingsStorageKey = (userId) => `${SETTINGS_KEY}:${userId}`
 export const SETTINGS_DEFAULT = {
   appearance: 'auto', // auto | light | dark
   textScale: 1, // 1 | 1.15 | 1.3 | 1.5
@@ -61,37 +65,66 @@ const subscribe = (cb) => {
 }
 const emit = () => listeners.forEach((l) => l())
 
-/** Chame no carregamento do app (já está nas tarefas do Root). */
-export async function loadSettings() {
+export async function loadSettings(userId = null) {
+  const generation = ++settingsLoadGeneration
+  activeSettingsUserId = userId ? String(userId) : null
   try {
-    const raw = await AsyncStorage.getItem(SETTINGS_KEY)
+    let raw = activeSettingsUserId
+      ? await AsyncStorage.getItem(settingsStorageKey(activeSettingsUserId))
+      : null
+
+    if (!raw && activeSettingsUserId) {
+      const legacy = await AsyncStorage.getItem(LEGACY_SETTINGS_KEY)
+      if (legacy) {
+        raw = legacy
+        await AsyncStorage.setItem(settingsStorageKey(activeSettingsUserId), legacy)
+        await AsyncStorage.removeItem(LEGACY_SETTINGS_KEY)
+      }
+    }
+
+    if (generation !== settingsLoadGeneration) return
     if (raw) {
       settingsState = { ...SETTINGS_DEFAULT, ...JSON.parse(raw) }
-      setHapticsEnabled(settingsState.haptics)
-      emit()
+    } else {
+      settingsState = { ...SETTINGS_DEFAULT }
     }
-  } catch (_) {}
+  } catch (_) {
+    if (generation !== settingsLoadGeneration) return
+    settingsState = { ...SETTINGS_DEFAULT }
+  }
+  if (generation !== settingsLoadGeneration) return
+  setHapticsEnabled(settingsState.haptics)
+  emit()
 }
+
 export function setSetting(patch) {
   settingsState = { ...settingsState, ...patch }
   setHapticsEnabled(settingsState.haptics)
   emit()
-  AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsState)).catch(() => {})
+  if (activeSettingsUserId) {
+    return AsyncStorage.setItem(settingsStorageKey(activeSettingsUserId), JSON.stringify(settingsState)).catch(() => {})
+  }
+  return Promise.resolve()
 }
 export const resetSettings = () => setSetting(SETTINGS_DEFAULT)
 export const getSettings = () => settingsState
 export const useSettings = () => useSyncExternalStore(subscribe, () => settingsState)
 
-/** Tema atual: cores, escala de texto, espessura de borda, tamanho mínimo de toque, movimento reduzido. */
 export function useTheme() {
   const st = useSettings()
   const scheme = useColorScheme()
   const [sysReduce, setSysReduce] = useState(false)
+  const [sysScreenReader, setSysScreenReader] = useState(false)
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setSysReduce).catch(() => {})
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setSysReduce)
-    return () => sub?.remove?.()
+    const motionSub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setSysReduce)
+    AccessibilityInfo.isScreenReaderEnabled?.().then(setSysScreenReader).catch(() => {})
+    const screenReaderSub = AccessibilityInfo.addEventListener?.('screenReaderChanged', setSysScreenReader)
+    return () => {
+      motionSub?.remove?.()
+      screenReaderSub?.remove?.()
+    }
   }, [])
 
   const dark = st.appearance === 'dark' || (st.appearance === 'auto' && scheme === 'dark')
@@ -104,14 +137,16 @@ export function useTheme() {
       hc: st.highContrast,
       scale,
       bw: st.highContrast ? 3 : 2,
-      touch: st.bigTargets ? 60 : 48,
+      touch: st.bigTargets || sysScreenReader ? 60 : 48,
       reduce: st.reduceMotion || sysReduce,
+      systemReduce: sysReduce,
+      systemScreenReader: sysScreenReader,
       fs: (n) => Math.round(n * scale),
       cs: (n) => Math.round(n * (st.codeScale || 1)),
       focus: !!st.focusMode,
       read: !!st.readAloud,
     }
-  }, [dark, st.highContrast, st.textScale, st.codeScale, st.focusMode, st.readAloud, st.bigTargets, st.reduceMotion, sysReduce])
+  }, [dark, st.highContrast, st.textScale, st.codeScale, st.focusMode, st.readAloud, st.bigTargets, st.reduceMotion, sysReduce, sysScreenReader])
 }
 
 /* =====================================================================
@@ -308,7 +343,7 @@ function Segmented({ label, options, value, onChange }) {
   )
 }
 
-function SwitchRow({ icon, label, hint, value, onChange }) {
+function SwitchRow({ icon, label, hint, value, onChange, disabled = false }) {
   const [t, s] = useS()
   return (
     <View style={s.row}>
@@ -323,10 +358,12 @@ function SwitchRow({ icon, label, hint, value, onChange }) {
       <Switch
         value={value}
         onValueChange={onChange}
+        disabled={disabled}
         trackColor={{ false: t.c.line, true: t.c.primary }}
         thumbColor={C.white}
         accessibilityLabel={label}
         accessibilityHint={hint}
+        accessibilityState={{ checked: !!value, disabled }}
       />
     </View>
   )
@@ -508,13 +545,13 @@ function AccessibilityScreen({ onClose }) {
         </Group>
 
         <Group title="Ouvir e sentir">
-          <SwitchRow icon="volume-high-outline" label="Ler missões em voz alta" hint="começa sozinho ao abrir; o botão OUVIR sempre aparece" value={settings.readAloud} onChange={(v) => setSetting({ readAloud: v })} />
+          <SwitchRow icon="volume-high-outline" label="Ler missões em voz alta" hint={t.systemScreenReader ? 'não inicia automaticamente enquanto o leitor de tela do aparelho estiver ativo' : 'começa sozinho ao abrir; o botão OUVIR sempre aparece'} value={settings.readAloud} onChange={(v) => setSetting({ readAloud: v })} />
           <SwitchRow icon="phone-portrait-outline" label="Vibração em acertos e erros" hint="no lugar do som, ou junto com ele" value={settings.haptics} onChange={(v) => { setSetting({ haptics: v }); if (v) buzz.ok() }} />
         </Group>
 
         <Group title="Movimento e toque">
-          <SwitchRow icon="pause-circle-outline" label="Reduzir animações" hint="também segue a configuração do aparelho" value={settings.reduceMotion || t.reduce} onChange={(v) => setSetting({ reduceMotion: v })} />
-          <SwitchRow icon="finger-print-outline" label="Áreas de toque maiores" hint="botões mais altos e fáceis de acertar" value={settings.bigTargets} onChange={(v) => setSetting({ bigTargets: v })} />
+          <SwitchRow icon="pause-circle-outline" label="Reduzir animações" hint={t.systemReduce ? 'ativado pelo aparelho; altere nas configurações do sistema' : 'reduz movimentos e animações do app'} value={settings.reduceMotion || t.reduce} disabled={t.systemReduce} onChange={(v) => setSetting({ reduceMotion: v })} />
+          <SwitchRow icon="finger-print-outline" label="Áreas de toque maiores" hint={t.systemScreenReader ? 'ativado enquanto o leitor de tela do aparelho estiver ligado' : 'botões mais altos e fáceis de acertar'} value={settings.bigTargets || t.systemScreenReader} disabled={t.systemScreenReader} onChange={(v) => setSetting({ bigTargets: v })} />
         </Group>
 
         <Group title="Nas fases">

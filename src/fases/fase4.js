@@ -2297,7 +2297,7 @@ export default function Fase4({ onClose, onFinish }) {
                 </Text>
               </View>
             </Pop>
-            <ListenButton style={{ marginTop: 10 }} text={`Fase 4, missão ${idx + 1} de ${MISSIONS.length}. ${m.title}. ${m.mech}. ${focusOn ? '' : m.talk.map((x) => x.text).join(' ')}`} />
+            <ListenButton key={`fase4-${idx}`} style={{ marginTop: 10 }} phase={4} missionNumber={idx + 1} totalMissions={MISSIONS.length} mission={m} focusMode={focusOn} />
 
             {!focusOn && (
             <Pop key={`b${idx}`} delay={120} style={{ marginTop: 16, gap: 12 }}>

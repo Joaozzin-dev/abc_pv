@@ -27,12 +27,12 @@ const setAccount = (account) => useStore.setState({ account })
 installFeedback() // sons do app passam a vibrar junto (uma vez só)
 
 import { useTheme, loadSettings } from './screens/ProfileScreen'
+import AccessibilityOnboarding from './components/AccessibilityOnboarding'
 import LoginScreen, { authApi } from './screens/login'
 import LoadingScreen, { useAppBootstrap } from './screens/LoadingScreen'
 
 /* Tarefas REAIS de inicialização (o carregamento só termina quando todas acabam). */
 const BOOT_TASKS = [
-  { label: 'Ajustando suas preferências', optional: true, run: loadSettings },
   {
     label: 'Carregando seu progresso',
     weight: 2,
@@ -42,12 +42,15 @@ const BOOT_TASKS = [
     },
   },
   {
-    label: 'Verificando sua conta',
+    label: 'Preparando suas preferências',
     weight: 2,
     optional: true,
     run: async () => {
       // Firebase é a fonte da verdade: sem sessão válida, limpa conta "fantasma" persistida.
       const account = await authApi.restoreSession()
+      // Carrega as preferências antes de exibir a conta, evitando um flash das opções padrão
+      // ou das preferências de outra sessão. Esses dados permanecem apenas no aparelho.
+      await loadSettings(account?.uid || null)
       setAccount(account || null)
     },
   },
@@ -132,7 +135,10 @@ export default function Root() {
   useEffect(() => {
     if (!booted) return
     return onAuthChanged((user) => {
-      if (!user && useStore.getState().account) setAccount(null)
+      if (!user && useStore.getState().account) {
+        setAccount(null)
+        loadSettings(null)
+      }
     })
   }, [booted])
 
@@ -165,8 +171,10 @@ export default function Root() {
 
   // Conta obrigatória: sem conta, só a tela de entrada aparece.
   if (!account) {
-    return <LoginScreen onAuthenticated={(res) => {
-          if (res?.account) setAccount(res.account)
+    return <LoginScreen onAuthenticated={async (res) => {
+          const nextAccount = res?.account || null
+          await loadSettings(nextAccount?.uid || null)
+          if (nextAccount) setAccount(nextAccount)
           setScreen?.(DEFAULT_ROUTE)
         }} />
   }
@@ -192,6 +200,7 @@ export default function Root() {
       await authApi.signOut()
     } catch (_) {}
     clearLocalUserData() // próximo usuário do aparelho não herda o progresso
+    await loadSettings(null)
     setScreen?.(DEFAULT_ROUTE)
   }
 
@@ -238,6 +247,7 @@ export default function Root() {
           })}
         </View>
       )}
+      <AccessibilityOnboarding userId={uid} />
     </View>
   )
 }

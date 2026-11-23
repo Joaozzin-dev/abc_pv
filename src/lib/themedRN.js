@@ -145,7 +145,11 @@ function remap(style, d, { isText, isPress, nested, scaleFont = true } = {}) {
     }
     if (typeof f.borderBottomWidth === 'number' && f.borderBottomWidth > 0) out.borderBottomWidth = Math.max(f.borderBottomWidth, d.bw + 2)
   }
-  if (isPress && d.touch && typeof f.minHeight === 'number' && f.minHeight >= 36) out.minHeight = Math.max(out.minHeight || 0, d.touch)
+  if (isPress && d.touch) {
+    out.minHeight = Math.max(typeof out.minHeight === 'number' ? out.minHeight : 0, d.touch)
+    if (typeof f.height === 'number' && f.height < d.touch) out.height = d.touch
+    if (typeof f.width === 'number' && f.width >= 24 && f.width < d.touch) out.minWidth = Math.max(out.minWidth || 0, d.touch)
+  }
   return out
 }
 
@@ -218,8 +222,18 @@ export const ResponsiveTextInput = forwardRef(function ResponsiveTextInput({ sty
 
 export const ResponsivePressable = forwardRef(function ResponsivePressable({ style, ...p }, ref) {
   const d = derive(current)
+  const adaptPress = (value) => {
+    const out = adaptLayout(value, d)
+    const f = StyleSheet.flatten(value) || {}
+    if (d?.touch) {
+      out.minHeight = Math.max(typeof out.minHeight === 'number' ? out.minHeight : 0, d.touch)
+      if (typeof f.height === 'number' && f.height < d.touch) out.height = d.touch
+      if (typeof f.width === 'number' && f.width >= 24 && f.width < d.touch) out.minWidth = Math.max(out.minWidth || 0, d.touch)
+    }
+    return out
+  }
   const fn = typeof style === 'function'
-  return <RNPressable ref={ref} {...p} style={fn ? (st) => adaptLayout(style(st), d) : adaptLayout(style, d)} />
+  return <RNPressable ref={ref} {...p} style={fn ? (st) => adaptPress(style(st)) : adaptPress(style)} />
 })
 
 export const ResponsiveScrollView = forwardRef(function ResponsiveScrollView({ style, contentContainerStyle, ...p }, ref) {
