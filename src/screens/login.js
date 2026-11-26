@@ -1,36 +1,21 @@
-/**
- * Entrada do app (obrigatória): boas-vindas → Entrar | Criar conta, com consentimento e proteção de menores.
- * Uso: <LoginScreen onAuthenticated={(res) => ...} />   (sem opção de pular: o app exige conta)
- *
- * Cadastro: 1 Nome e @usuário · 2 Estudos · 3 Idade e senha · 4 Revisar e aceitar.
- * Menores de 14 anos: pede e-mail do responsável, a conta só é ativada depois da confirmação
- * dele e o perfil é privado. De 14 anos em diante: sem e-mail de responsável e perfil visível
- * automaticamente (o passo 4 só informa, não pergunta).
- *
- * Visual: pixel art (barra de carregamento em blocos, botões com degrau de 1 pixel,
- * mascote flutuando sobre uma sombra pixelada). Tudo neste arquivo, sem imagens extras.
- *
- * >>> CONECTE O BACKEND EM `authApi` (logo abaixo). Enquanto não estiver conectado, o app
- * >>> avisa "serviço indisponível" em vez de fingir que criou a conta.
- * As funções `validate*` são exportadas para você reaplicar a MESMA validação no servidor.
- * Senhas nunca são logadas nem guardadas aqui: vão direto ao provedor de autenticação.
- */
+
 import { useEffect, useRef, useState } from 'react'
 import {
   View,
   Text,
   TextInput,
-  Pressable,
   ScrollView,
   StyleSheet,
   Modal,
   KeyboardAvoidingView,
   Platform,
+  BackHandler,
   ActivityIndicator,
   AccessibilityInfo,
   Animated,
   Easing,
 } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useStore } from '../store/useStore'
@@ -41,7 +26,6 @@ import { searchInstitutions, searchLocalInstitutions } from '../lib/institutions
 
 const DUO = require('../assets/duo.png')
 
-/* ---------- opções ---------- */
 export const STAGES = [
   { id: 'fundamental', label: 'Ensino fundamental' },
   { id: 'medio', label: 'Ensino médio' },
@@ -49,13 +33,11 @@ export const STAGES = [
   { id: 'superior', label: 'Ensino superior' },
 ]
 export const AGE_BANDS = [
-  { id: 'under14', label: 'Menos de 14 anos', minor: true }, // pede responsável e perfil privado
+  { id: 'under14', label: 'Menos de 14 anos', minor: true },
   { id: '14to17', label: '14 a 17 anos', minor: false },
   { id: '18plus', label: '18 anos ou mais', minor: false },
 ]
 
-/* ---------- backend: Firebase (ver ../lib/authService) ---------- */
-// A busca de instituições continua local; troque por uma busca real quando quiser.
 export const authApi = {
   ...firebaseAuthApi,
   async searchInstitutions(query) {
@@ -63,37 +45,42 @@ export const authApi = {
   },
 }
 
-/* ---------- validação (reaproveite no servidor) ---------- */
 const HANDLE_RE = /^[a-z0-9_.]{3,20}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 export const normalizeHandle = (v) => String(v || '').trim().replace(/^@/, '').toLowerCase()
-// "Menor" aqui = menos de 14 anos: pede e-mail do responsável, conta só ativa depois da confirmação
-// dele e o perfil é privado. De 14 em diante não há e-mail e o perfil é visível. Use o mesmo critério no servidor.
 export const isMinor = (ageBand) => !!AGE_BANDS.find((a) => a.id === ageBand)?.minor
 export const needsGuardianApproval = isMinor
 
-export function validateStep(step, f, handleStatus) {
+export const SIGNUP_SCREENS = ['identity', 'password', 'age', 'guardian', 'studies', 'accept']
+export const signupFlow = (ageBand) => SIGNUP_SCREENS.filter((id) => id !== 'guardian' || isMinor(ageBand))
+
+export function validateStep(screen, f, handleStatus) {
   const e = {}
-  if (step === 0) {
+  if (screen === 'identity') {
     const name = f.name.trim()
     if (name.length < 2 || name.length > 50) e.name = 'Informe um nome com 2 a 50 caracteres.'
     const h = normalizeHandle(f.handle)
     if (!HANDLE_RE.test(h)) e.handle = 'Use de 3 a 20 letras minúsculas, números, ponto ou _.'
     else if (handleStatus === 'taken') e.handle = 'Este @usuário já está em uso. Tente outro.'
   }
-  if (step === 1) {
-    if (!f.noInstitution && f.institution.trim().length < 2) e.institution = 'Digite o nome da instituição ou escolha “Prefiro não informar”.'
-    if (!f.stage) e.stage = 'Escolha uma etapa de ensino.'
-  }
-  if (step === 2) {
-    if (!f.ageBand) e.ageBand = 'Escolha sua faixa de idade.'
+  if (screen === 'password') {
     if (f.password.length < 8) e.password = 'A senha precisa ter pelo menos 8 caracteres.'
     else if (normalizeHandle(f.handle).length >= 3 && f.password.toLowerCase().includes(normalizeHandle(f.handle)))
       e.password = 'A senha não pode conter seu @usuário.'
     if (f.confirm !== f.password) e.confirm = 'As senhas não são iguais.'
   }
-  if (step === 3) {
-    if (isMinor(f.ageBand) && !EMAIL_RE.test(f.guardianEmail.trim())) e.guardianEmail = 'Informe um e-mail válido do responsável.'
+  if (screen === 'age') {
+    if (!f.ageBand) e.ageBand = 'Escolha sua faixa de idade.'
+  }
+  if (screen === 'guardian') {
+    if (!EMAIL_RE.test(f.guardianEmail.trim())) e.guardianEmail = 'Informe um e-mail válido do responsável.'
+  }
+  if (screen === 'studies') {
+    const inst = f.institution.trim()
+    if (!f.noInstitution && inst.length === 1) e.institution = 'Digite o nome completo da instituição, ou deixe em branco.'
+    if (!f.stage) e.stage = 'Escolha uma etapa de ensino.'
+  }
+  if (screen === 'accept') {
     if (!f.accepted) e.accepted = 'Para criar a conta, é preciso aceitar os Termos de Uso e o Aviso de Privacidade.'
   }
   return e
@@ -104,17 +91,16 @@ function buildPayload(f) {
   return {
     name: f.name.trim(),
     handle: normalizeHandle(f.handle),
-    password: f.password, // só para o provedor de autenticação
-    institution: f.noInstitution ? null : f.institution.trim(),
+    password: f.password,
+    institution: f.noInstitution || !f.institution.trim() ? null : f.institution.trim(),
     stage: f.stage,
     ageBand: f.ageBand,
     guardianEmail: minor ? f.guardianEmail.trim() : null,
-    profilePublic: !minor, // 14+ = visível; menores de 14 = sempre privado
+    profilePublic: !minor,
     acceptedTerms: { version: TERMS_VERSION, at: new Date().toISOString() },
   }
 }
 
-/* ---------- estilos / tema ---------- */
 const cache = new WeakMap()
 function useS() {
   const t = useTheme()
@@ -126,12 +112,9 @@ function useS() {
   return [t, s]
 }
 
-/* =====================================================================
- *  PIXEL ART
- * ===================================================================== */
-const PX = 4 // tamanho de "1 pixel" da interface
 
-// Retângulo com cantos "mordidos" (degrau de 1 pixel), feito com duas Views em cruz.
+const PX = 4
+
 function Shape({ color, inset = 0, top = 0 }) {
   const a = { position: 'absolute', backgroundColor: color }
   return (
@@ -142,7 +125,6 @@ function Shape({ color, inset = 0, top = 0 }) {
   )
 }
 
-// Caixa pixelada: sombra dura embaixo + borda + preenchimento.
 function PixelBox({ fill, edge, shadow, style, children, pressed }) {
   return (
     <View style={[{ paddingBottom: PX }, style]}>
@@ -156,29 +138,10 @@ function PixelBox({ fill, edge, shadow, style, children, pressed }) {
   )
 }
 
-// Barra de carregamento do cadastro: enche um bloco por vez, em saltos secos.
-function PixelBar({ step, total = 4, blocksPerStep = 5 }) {
+function PixelBar({ step, total, blocksPerStep = 1 }) {
   const [t] = useS()
   const blocks = total * blocksPerStep
-  const target = (step + 1) * blocksPerStep
-  const [shown, setShown] = useState(t.reduce ? target : 0)
-  const timer = useRef(null)
-
-  useEffect(() => {
-    clearInterval(timer.current)
-    if (t.reduce) return setShown(target)
-    timer.current = setInterval(() => {
-      setShown((n) => {
-        if (n === target) {
-          clearInterval(timer.current)
-          return n
-        }
-        return n + (n < target ? 1 : -1)
-      })
-    }, 45)
-    return () => clearInterval(timer.current)
-  }, [target, t.reduce])
-
+  const shown = (step + 1) * blocksPerStep
   const fill = t.c.progress || t.c.primary
   return (
     <View
@@ -188,30 +151,17 @@ function PixelBar({ step, total = 4, blocksPerStep = 5 }) {
       accessibilityValue={{ min: 1, max: total, now: step + 1 }}
       style={{ marginVertical: 10 }}
     >
-      <PixelBox fill={t.c.card} edge={t.c.ink}>
-        <View style={{ flexDirection: 'row', gap: 2, height: 16 }}>
-          {Array.from({ length: blocks }).map((_, i) => {
-            const on = i < shown
-            return (
-              <View key={i} style={{ flex: 1, backgroundColor: on ? fill : t.c.line, opacity: on ? 1 : 0.55 }}>
-                {on ? (
-                  <>
-                    <View style={{ height: 4, backgroundColor: 'rgba(255,255,255,0.4)' }} />
-                    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: 'rgba(0,0,0,0.22)' }} />
-                  </>
-                ) : null}
-              </View>
-            )
-          })}
-        </View>
-      </PixelBox>
+      <View style={{ flexDirection: 'row', gap: 4, height: 8 }}>
+        {Array.from({ length: blocks }).map((_, i) => (
+          <View key={i} style={{ flex: 1, borderRadius: 2, backgroundColor: i < shown ? fill : t.c.line }} />
+        ))}
+      </View>
     </View>
   )
 }
 
-// Sombra pixelada no chão: encolhe e clareia quando o mascote sobe.
 function PixelShadow({ progress }) {
-  const rows = [36, 60, 76, 60, 36] // elipse em degraus de 4px
+  const rows = [36, 60, 76, 60, 36]
   const scale = progress ? progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] }) : 1
   const opacity = progress ? progress.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.15] }) : 0.3
   return (
@@ -227,7 +177,6 @@ function PixelShadow({ progress }) {
   )
 }
 
-/* ---------- componentes de formulário ---------- */
 function Field({ label, error, hint, optional, children }) {
   const [t, s] = useS()
   return (
@@ -281,7 +230,6 @@ function Check({ checked, onChange, children, error }) {
   )
 }
 
-// Botão pixelado: sombra dura, degrau nos cantos e "afunda" ao tocar.
 function Button({ label, onPress, busy, kind = 'primary', disabled, icon }) {
   const [t] = useS()
   const primary = kind === 'primary'
@@ -326,39 +274,48 @@ function FormError({ text }) {
   )
 }
 
-function Row({ k, v }) {
-  const [, s] = useS()
-  return (
-    <View style={s.rv}>
-      <Text style={s.rvK}>{k}</Text>
-      <Text style={s.rvV}>{v || '—'}</Text>
-    </View>
-  )
-}
-
 const EMPTY = {
   name: '', handle: '', institution: '', noInstitution: false, stage: '', ageBand: '',
   password: '', confirm: '', guardianEmail: '', accepted: false,
 }
-const STEP_TITLES = ['Como podemos te chamar?', 'Conte sobre seus estudos', 'Quase lá!', 'Revise e aceite']
 
-/* ---------- tela ---------- */
+const SCREEN_TITLE = {
+  identity: 'Como podemos te chamar?',
+  password: 'Crie uma senha',
+  age: 'Qual é a sua faixa de idade?',
+  guardian: 'E-mail do responsável',
+  studies: 'Onde você estuda?',
+  accept: 'Quase pronto',
+}
+const SCREEN_LEAD = {
+  identity: 'Seu nome aparece para outras pessoas. O @usuário é como elas vão te encontrar.',
+  password: 'Use pelo menos 8 caracteres. Não use seu @usuário na senha.',
+  age: 'Não pedimos sua data de nascimento. Usamos isso só para proteger menores de 14 anos.',
+  guardian: 'Sua conta só é ativada depois que o responsável confirmar por e-mail. Seu perfil fica privado.',
+  studies: 'Pode ser a escola atual ou uma de antes.',
+  accept: 'Leia os termos e aceite para criar sua conta.',
+}
+
 export default function LoginScreen({ onAuthenticated }) {
   const insets = useSafeAreaInsets()
   const [t, s] = useS()
 
-  const [mode, setMode] = useState('welcome') // welcome | login | signup | pending
-  const [step, setStep] = useState(0)
+  const [mode, setMode] = useState('welcome')
+  const [idx, setIdx] = useState(0)
   const [f, setF] = useState(EMPTY)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
-  const [handleStatus, setHandleStatus] = useState('idle') // idle | checking | free | taken | unknown
+  const [handleStatus, setHandleStatus] = useState('idle')
   const [results, setResults] = useState([])
-  const [terms, setTerms] = useState(null) // null | 'terms' | 'privacy' | 'credits'
+  const [terms, setTerms] = useState(null)
   const [showPass, setShowPass] = useState(false)
   const checkId = useRef(0)
   const bob = useRef(new Animated.Value(0)).current
+
+  const flow = signupFlow(f.ageBand)
+  const screen = flow[Math.min(idx, flow.length - 1)]
+  const isLast = idx >= flow.length - 1
 
   const set = (k) => (v) => {
     setF((p) => ({ ...p, [k]: v }))
@@ -372,7 +329,6 @@ export default function LoginScreen({ onAuthenticated }) {
     return !!first
   }
 
-  // Mascote da tela de boas-vindas: flutua suave; a sombra acompanha.
   useEffect(() => {
     if (t.reduce || mode !== 'welcome') return
     const loop = Animated.loop(
@@ -385,12 +341,10 @@ export default function LoginScreen({ onAuthenticated }) {
     return () => loop.stop()
   }, [t.reduce, mode])
 
-  // Anuncia a mudança de passo para leitores de tela.
   useEffect(() => {
-    if (mode === 'signup') AccessibilityInfo.announceForAccessibility?.(`Passo ${step + 1} de 4. ${STEP_TITLES[step]}`)
-  }, [mode, step])
+    if (mode === 'signup') AccessibilityInfo.announceForAccessibility?.(`Passo ${idx + 1} de ${flow.length}. ${SCREEN_TITLE[screen]}`)
+  }, [mode, idx])
 
-  // Disponibilidade do @ em tempo real (com atraso para não sobrecarregar o servidor).
   useEffect(() => {
     if (mode !== 'signup') return
     const h = normalizeHandle(f.handle)
@@ -408,7 +362,6 @@ export default function LoginScreen({ onAuthenticated }) {
     return () => clearTimeout(timer)
   }, [f.handle, mode])
 
-  // Busca de instituições (com atraso).
   useEffect(() => {
     const q = f.institution.trim()
     if (f.noInstitution || q.length < 2) return setResults([])
@@ -423,16 +376,15 @@ export default function LoginScreen({ onAuthenticated }) {
   }, [f.institution, f.noInstitution])
 
   function finish(res) {
-    setF(EMPTY) // não deixa senha na memória do formulário
+    setF(EMPTY)
     if (res.status === 'pending_guardian') return setMode('pending')
-    useStore.setState({ account: res.account }) // não depende de ação setAccount existir no store
+    useStore.setState({ account: res.account })
     onAuthenticated?.(res)
   }
 
   function explain(err) {
     console.warn('[auth] erro:', err?.code, '|', err?.cause?.code || '', '|', err?.message)
     const code = err?.code || ''
-    // Mensagens técnicas só aparecem em desenvolvimento; usuários (inclusive crianças) veem texto simples.
     if (__DEV__) {
       if (code === 'AUTH_DISABLED') return 'Ative “E-mail/senha” em Firebase Console → Authentication → Sign-in method.'
       if (code === 'BAD_API_KEY') return 'A apiKey do Firebase está inválida. Confira o firebase.js.'
@@ -445,9 +397,19 @@ export default function LoginScreen({ onAuthenticated }) {
     return 'Não foi possível concluir agora. Verifique sua conexão e tente de novo.'
   }
 
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (mode === 'welcome') return false
+      if (mode !== 'login' && idx > 0) setIdx((n) => n - 1)
+      else go('welcome')
+      return true
+    })
+    return () => sub.remove()
+  }, [mode, idx])
+
   function go(m) {
     setMode(m)
-    setStep(0)
+    setIdx(0)
     setErrors({})
     setFormError('')
     setF(EMPTY)
@@ -470,12 +432,18 @@ export default function LoginScreen({ onAuthenticated }) {
   }
 
   function next() {
-    if (fail(validateStep(step, f, handleStatus))) return
-    setStep((n) => n + 1)
+    if (fail(validateStep(screen, f, handleStatus))) return
+    setIdx((n) => Math.min(n + 1, flow.length - 1))
   }
 
   async function doSignup() {
-    if (fail(validateStep(3, f, handleStatus))) return
+    for (const id of flow) {
+      const e = validateStep(id, f, handleStatus)
+      if (Object.values(e).some(Boolean)) {
+        setIdx(flow.indexOf(id))
+        return fail(e)
+      }
+    }
     setBusy(true)
     setFormError('')
     try {
@@ -483,7 +451,7 @@ export default function LoginScreen({ onAuthenticated }) {
     } catch (err) {
       if (err?.code === 'HANDLE_TAKEN') {
         setHandleStatus('taken')
-        setStep(0)
+        setIdx(0)
         setErrors({ handle: 'Este @usuário já está em uso. Tente outro.' })
       } else setFormError(explain(err))
     } finally {
@@ -505,7 +473,6 @@ export default function LoginScreen({ onAuthenticated }) {
     </Modal>
   )
 
-  /* ----- aguardando responsável ----- */
   if (mode === 'pending') {
     return (
       <View style={[s.root, s.centerBox, { paddingTop: insets.top + 24 }]}>
@@ -517,7 +484,6 @@ export default function LoginScreen({ onAuthenticated }) {
     )
   }
 
-  /* ----- boas-vindas ----- */
   if (mode === 'welcome') {
     const translateY = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -14] })
     return (
@@ -555,12 +521,43 @@ export default function LoginScreen({ onAuthenticated }) {
     )
   }
 
-  /* ----- entrar / criar conta ----- */
+  if (mode === 'login') {
+    return (
+      <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
+          <Pressable onPress={() => go('welcome')} accessibilityRole="button" accessibilityLabel="Voltar" style={s.back}>
+            <Ionicons name="arrow-back" size={t.fs(24)} color={t.c.inkSoft} />
+          </Pressable>
+
+          <Text style={s.h1} accessibilityRole="header">Entrar</Text>
+          <Text style={s.lead}>Bem-vindo de volta! Entre para continuar de onde parou.</Text>
+
+          <Field label="@usuário" error={errors.handle}>
+            <Input value={f.handle} onChangeText={set('handle')} autoCapitalize="none" textContentType="username" autoComplete="username" returnKeyType="next" error={errors.handle} accessibilityLabel="@usuário" />
+          </Field>
+          <Field label="Senha" error={errors.password}>
+            <View>
+              <Input value={f.password} onChangeText={set('password')} secureTextEntry={!showPass} autoCapitalize="none" textContentType="password" autoComplete="password" returnKeyType="go" onSubmitEditing={doLogin} error={errors.password} accessibilityLabel="Senha" />
+              <Pressable onPress={() => setShowPass((v) => !v)} style={s.eye} accessibilityRole="button" accessibilityLabel={showPass ? 'Ocultar senha' : 'Mostrar senha'}>
+                <Ionicons name={showPass ? 'eye-off' : 'eye'} size={t.fs(22)} color={t.c.inkSoft} />
+              </Pressable>
+            </View>
+          </Field>
+
+          {formError ? <FormError text={formError} /> : null}
+          <Button label="ENTRAR" icon="log-in-outline" onPress={doLogin} busy={busy} />
+          <Button label="AINDA NÃO TENHO CONTA" kind="ghost" onPress={() => go('signup')} />
+        </ScrollView>
+        {termsModal}
+      </KeyboardAvoidingView>
+    )
+  }
+
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
         <Pressable
-          onPress={() => (mode === 'signup' && step > 0 ? setStep((n) => n - 1) : go('welcome'))}
+          onPress={() => (idx > 0 ? setIdx((n) => n - 1) : go('welcome'))}
           accessibilityRole="button"
           accessibilityLabel="Voltar"
           style={s.back}
@@ -568,167 +565,131 @@ export default function LoginScreen({ onAuthenticated }) {
           <Ionicons name="arrow-back" size={t.fs(24)} color={t.c.inkSoft} />
         </Pressable>
 
-        {mode === 'login' ? (
-          <>
-            <Text style={s.h1} accessibilityRole="header">Entrar</Text>
-            <Text style={s.lead}>Bem-vindo de volta! Entre para continuar de onde parou.</Text>
+        <Text style={s.stepLabel} accessibilityLiveRegion="polite">Passo {idx + 1} de {flow.length}</Text>
+        <PixelBar step={idx} total={flow.length} />
+        <Text style={s.h1} accessibilityRole="header">{SCREEN_TITLE[screen]}</Text>
+        <Text style={s.lead}>{SCREEN_LEAD[screen]}</Text>
 
-            <Field label="@usuário" error={errors.handle}>
-              <Input value={f.handle} onChangeText={set('handle')} autoCapitalize="none" textContentType="username" autoComplete="username" returnKeyType="next" error={errors.handle} accessibilityLabel="@usuário" />
+        {screen === 'identity' && (
+          <>
+            <Field label="Nome" error={errors.name}>
+              <Input value={f.name} onChangeText={set('name')} textContentType="nickname" returnKeyType="next" error={errors.name} accessibilityLabel="Nome" />
             </Field>
-            <Field label="Senha" error={errors.password}>
+            <Field label="@usuário" error={errors.handle} hint={handleHint}>
+              <Input value={f.handle} onChangeText={set('handle')} autoCapitalize="none" returnKeyType="next" onSubmitEditing={next} error={errors.handle} accessibilityLabel="@usuário" />
+            </Field>
+          </>
+        )}
+
+        {screen === 'password' && (
+          <>
+            <Field label="Senha" error={errors.password} hint="Mínimo de 8 caracteres.">
               <View>
-                <Input value={f.password} onChangeText={set('password')} secureTextEntry={!showPass} autoCapitalize="none" textContentType="password" autoComplete="password" returnKeyType="go" onSubmitEditing={doLogin} error={errors.password} accessibilityLabel="Senha" />
+                <Input value={f.password} onChangeText={set('password')} secureTextEntry={!showPass} autoCapitalize="none" textContentType="newPassword" returnKeyType="next" error={errors.password} accessibilityLabel="Senha" />
                 <Pressable onPress={() => setShowPass((v) => !v)} style={s.eye} accessibilityRole="button" accessibilityLabel={showPass ? 'Ocultar senha' : 'Mostrar senha'}>
                   <Ionicons name={showPass ? 'eye-off' : 'eye'} size={t.fs(22)} color={t.c.inkSoft} />
                 </Pressable>
               </View>
             </Field>
-
-            {formError ? <FormError text={formError} /> : null}
-            <Button label="ENTRAR" onPress={doLogin} busy={busy} />
-            <Button label="AINDA NÃO TENHO CONTA" kind="ghost" onPress={() => go('signup')} />
-          </>
-        ) : (
-          <>
-            <Text style={s.stepLabel} accessibilityLiveRegion="polite">Passo {step + 1} de 4</Text>
-            <PixelBar step={step} total={4} />
-            <Text style={s.h1} accessibilityRole="header">{STEP_TITLES[step]}</Text>
-
-            {step === 0 && (
-              <>
-                <Field label="Nome" error={errors.name} hint="O nome que você quer que apareça para os outros.">
-                  <Input value={f.name} onChangeText={set('name')} textContentType="nickname" returnKeyType="next" error={errors.name} accessibilityLabel="Nome" />
-                </Field>
-                <Field label="@usuário" error={errors.handle} hint={handleHint}>
-                  <Input value={f.handle} onChangeText={set('handle')} autoCapitalize="none" returnKeyType="done" onSubmitEditing={next} error={errors.handle} accessibilityLabel="@usuário" />
-                </Field>
-              </>
-            )}
-
-            {step === 1 && (
-              <>
-                <Field
-                  label="Em qual escola ou instituição você estuda ou já estudou?"
-                  error={errors.institution}
-                  hint="Pode ser a atual ou uma de antes. Busque na lista ou digite o nome completo."
-                >
-                  <Input
-                    value={f.institution}
-                    onChangeText={(v) => {
-                      set('institution')(v)
-                      if (f.noInstitution) setF((p) => ({ ...p, noInstitution: false }))
-                    }}
-                    editable={!f.noInstitution}
-                    error={errors.institution}
-                    returnKeyType="search"
-                    accessibilityLabel="Escola ou instituição"
-                  />
-                  {shown.map((i) => (
-                    <Pressable key={i} onPress={() => { set('institution')(i); setResults([]) }} style={s.suggest} accessibilityRole="button" accessibilityLabel={`Escolher ${i}`}>
-                      <Ionicons name="school-outline" size={t.fs(18)} color={t.c.inkSoft} />
-                      <Text style={s.suggestText}>{i}</Text>
-                    </Pressable>
-                  ))}
-                </Field>
-                <Check
-                  checked={f.noInstitution}
-                  onChange={(v) => {
-                    setF((p) => ({ ...p, noInstitution: v, institution: v ? '' : p.institution }))
-                    setErrors((p) => ({ ...p, institution: undefined }))
-                  }}
-                >
-                  <Text style={s.checkText}>Prefiro não informar agora</Text>
-                </Check>
-                <View style={{ height: 16 }} />
-                <Field label="Qual etapa de ensino?" error={errors.stage} hint="A que você está cursando ou a última que concluiu.">
-                  <Choice label="Etapa de ensino" options={STAGES} value={f.stage} onChange={set('stage')} />
-                </Field>
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                <Field label="Faixa de idade" error={errors.ageBand} hint="Não pedimos sua data de nascimento. Usamos isso só para aplicar as proteções para menores.">
-                  <Choice label="Faixa de idade" options={AGE_BANDS} value={f.ageBand} onChange={set('ageBand')} />
-                </Field>
-                <Field label="Senha" error={errors.password} hint="Mínimo de 8 caracteres.">
-                  <View>
-                    <Input value={f.password} onChangeText={set('password')} secureTextEntry={!showPass} autoCapitalize="none" textContentType="newPassword" error={errors.password} accessibilityLabel="Senha" />
-                    <Pressable onPress={() => setShowPass((v) => !v)} style={s.eye} accessibilityRole="button" accessibilityLabel={showPass ? 'Ocultar senha' : 'Mostrar senha'}>
-                      <Ionicons name={showPass ? 'eye-off' : 'eye'} size={t.fs(22)} color={t.c.inkSoft} />
-                    </Pressable>
-                  </View>
-                </Field>
-                <Field label="Confirmar senha" error={errors.confirm}>
-                  <Input value={f.confirm} onChangeText={set('confirm')} secureTextEntry={!showPass} autoCapitalize="none" textContentType="newPassword" error={errors.confirm} accessibilityLabel="Confirmar senha" />
-                </Field>
-              </>
-            )}
-
-            {step === 3 && (
-              <>
-                <View style={s.review} accessible accessibilityLabel="Resumo dos seus dados">
-                  <Row k="Nome" v={f.name.trim()} />
-                  <Row k="@usuário" v={`@${normalizeHandle(f.handle)}`} />
-                  <Row k="Instituição" v={f.noInstitution ? 'Não informada' : f.institution.trim()} />
-                  <Row k="Etapa" v={STAGES.find((x) => x.id === f.stage)?.label} />
-                  <Row k="Idade" v={AGE_BANDS.find((x) => x.id === f.ageBand)?.label} />
-                </View>
-
-                {minor ? (
-                  <>
-                    <View style={s.notice}>
-                      <Ionicons name="shield-checkmark-outline" size={t.fs(22)} color={t.c.inkSoft} />
-                      <Text style={s.noticeText}>
-                        Por ter menos de 14 anos, sua conta só será ativada depois que um responsável confirmar por e-mail. Seu perfil fica privado.
-                      </Text>
-                    </View>
-                    <Field label="E-mail do responsável" error={errors.guardianEmail}>
-                      <Input value={f.guardianEmail} onChangeText={set('guardianEmail')} autoCapitalize="none" keyboardType="email-address" textContentType="emailAddress" error={errors.guardianEmail} accessibilityLabel="E-mail do responsável" />
-                    </Field>
-                  </>
-                ) : (
-                  <View style={s.notice}>
-                    <Ionicons name="eye-outline" size={t.fs(22)} color={t.c.inkSoft} />
-                    <Text style={s.noticeText}>
-                      Seu perfil fica visível para outros jogadores: nome, @usuário, instituição, estrelas e conquistas.
-                    </Text>
-                  </View>
-                )}
-
-                <View style={s.docRow}>
-                  <Pressable onPress={() => setTerms('terms')} accessibilityRole="link" style={s.docBtn}>
-                    <Ionicons name="document-text-outline" size={t.fs(18)} color={t.c.blueInk} />
-                    <Text style={s.link}>Ler Termos de Uso</Text>
-                  </Pressable>
-                  <Pressable onPress={() => setTerms('privacy')} accessibilityRole="link" style={s.docBtn}>
-                    <Ionicons name="lock-closed-outline" size={t.fs(18)} color={t.c.blueInk} />
-                    <Text style={s.link}>Ler Aviso de Privacidade</Text>
-                  </Pressable>
-                </View>
-
-                <Check checked={f.accepted} onChange={set('accepted')} error={errors.accepted}>
-                  <Text style={s.checkText}>Li e aceito os Termos de Uso e o Aviso de Privacidade.</Text>
-                </Check>
-                {errors.accepted ? (
-                  <View style={s.errRow} accessibilityLiveRegion="polite">
-                    <Ionicons name="alert-circle" size={t.fs(16)} color={t.c.errorInk} />
-                    <Text style={s.errText}>{errors.accepted}</Text>
-                  </View>
-                ) : null}
-                <Text style={s.hint}>
-                  O aceite vale só para o que está descrito no Aviso de Privacidade. Para pedir acesso, correção ou exclusão dos seus dados: {CONTACT.email}.
-                </Text>
-              </>
-            )}
-
-            {formError ? <FormError text={formError} /> : null}
-            <View style={{ height: 8 }} />
-            {step < 3 ? <Button label="CONTINUAR" onPress={next} /> : <Button label="CRIAR CONTA" onPress={doSignup} busy={busy} />}
-            {step === 0 && <Button label="JÁ TENHO CONTA" kind="ghost" onPress={() => go('login')} />}
+            <Field label="Confirmar senha" error={errors.confirm}>
+              <Input value={f.confirm} onChangeText={set('confirm')} secureTextEntry={!showPass} autoCapitalize="none" textContentType="newPassword" returnKeyType="next" onSubmitEditing={next} error={errors.confirm} accessibilityLabel="Confirmar senha" />
+            </Field>
           </>
         )}
+
+        {screen === 'age' && (
+          <Field label="Faixa de idade" error={errors.ageBand}>
+            <Choice label="Faixa de idade" options={AGE_BANDS} value={f.ageBand} onChange={set('ageBand')} />
+          </Field>
+        )}
+
+        {screen === 'guardian' && (
+          <Field label="E-mail do responsável" error={errors.guardianEmail}>
+            <Input value={f.guardianEmail} onChangeText={set('guardianEmail')} autoCapitalize="none" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={next} error={errors.guardianEmail} accessibilityLabel="E-mail do responsável" />
+          </Field>
+        )}
+
+        {screen === 'studies' && (
+          <>
+            <Field label="Escola ou instituição" error={errors.institution} optional>
+              <Input
+                value={f.institution}
+                onChangeText={(v) => {
+                  set('institution')(v)
+                  if (f.noInstitution) setF((p) => ({ ...p, noInstitution: false }))
+                }}
+                editable={!f.noInstitution}
+                error={errors.institution}
+                returnKeyType="search"
+                accessibilityLabel="Escola ou instituição"
+              />
+              {shown.map((i) => (
+                <Pressable key={i} onPress={() => { set('institution')(i); setResults([]) }} style={s.suggest} accessibilityRole="button" accessibilityLabel={`Escolher ${i}`}>
+                  <Ionicons name="school-outline" size={t.fs(18)} color={t.c.inkSoft} />
+                  <Text style={s.suggestText}>{i}</Text>
+                </Pressable>
+              ))}
+            </Field>
+            <Check
+              checked={f.noInstitution}
+              onChange={(v) => {
+                setF((p) => ({ ...p, noInstitution: v, institution: v ? '' : p.institution }))
+                setErrors((p) => ({ ...p, institution: undefined }))
+              }}
+            >
+              <Text style={s.checkText}>Prefiro não informar agora</Text>
+            </Check>
+            <View style={{ height: 18 }} />
+            <Field label="Etapa de ensino" error={errors.stage}>
+              <Choice label="Etapa de ensino" options={STAGES} value={f.stage} onChange={set('stage')} />
+            </Field>
+          </>
+        )}
+
+        {screen === 'accept' && (
+          <>
+            <View style={s.notice}>
+              <Ionicons name={minor ? 'shield-checkmark-outline' : 'eye-outline'} size={t.fs(22)} color={t.c.inkSoft} />
+              <Text style={s.noticeText}>
+                {minor
+                  ? 'Como você tem menos de 14 anos, sua conta só é ativada depois que o responsável confirmar. Seu perfil fica privado.'
+                  : 'Seu perfil fica visível para outros jogadores: nome, @usuário, instituição, estrelas e conquistas.'}
+              </Text>
+            </View>
+
+            <View style={s.docRow}>
+              <Pressable onPress={() => setTerms('terms')} accessibilityRole="link" style={s.docBtn}>
+                <Ionicons name="document-text-outline" size={t.fs(18)} color={t.c.blueInk} />
+                <Text style={s.link}>Ler Termos de Uso</Text>
+              </Pressable>
+              <Pressable onPress={() => setTerms('privacy')} accessibilityRole="link" style={s.docBtn}>
+                <Ionicons name="lock-closed-outline" size={t.fs(18)} color={t.c.blueInk} />
+                <Text style={s.link}>Ler Aviso de Privacidade</Text>
+              </Pressable>
+            </View>
+
+            <Check checked={f.accepted} onChange={set('accepted')} error={errors.accepted}>
+              <Text style={s.checkText}>Li e aceito os Termos de Uso e o Aviso de Privacidade.</Text>
+            </Check>
+            {errors.accepted ? (
+              <View style={s.errRow} accessibilityLiveRegion="polite">
+                <Ionicons name="alert-circle" size={t.fs(16)} color={t.c.errorInk} />
+                <Text style={s.errText}>{errors.accepted}</Text>
+              </View>
+            ) : null}
+            <Text style={s.hint}>
+              Para pedir acesso, correção ou exclusão dos seus dados: {CONTACT.email}.
+            </Text>
+          </>
+        )}
+
+        {formError ? <FormError text={formError} /> : null}
+        {isLast ? (
+          <Button label="CRIAR CONTA" icon="checkmark-circle-outline" onPress={doSignup} busy={busy} />
+        ) : (
+          <Button label="CONTINUAR" icon="arrow-forward" onPress={next} />
+        )}
+        {screen === 'identity' && <Button label="JÁ TENHO CONTA" kind="ghost" onPress={() => go('login')} />}
       </ScrollView>
       {termsModal}
     </KeyboardAvoidingView>
@@ -769,10 +730,6 @@ function makeStyles(t) {
     docBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: t.touch },
     footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' },
     footLink: { minHeight: t.touch, justifyContent: 'center' },
-    review: { borderRadius: 4, borderWidth: bw + 1, borderColor: c.line, backgroundColor: c.card, padding: 12, marginBottom: 16 },
-    rv: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 6 },
-    rvK: { fontSize: f(13), fontWeight: '700', color: c.muted },
-    rvV: { flex: 1, textAlign: 'right', fontSize: f(14), fontWeight: '800', color: c.ink },
     notice: { flexDirection: 'row', gap: 10, backgroundColor: c.violetSoft, borderRadius: 4, padding: 12, marginBottom: 14, borderWidth: t.hc ? bw : 0, borderColor: c.line },
     noticeText: { flex: 1, fontSize: f(13), lineHeight: f(19), fontWeight: '700', color: c.ink },
     formErr: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.errorSoft, borderRadius: 4, padding: 12, marginBottom: 12, borderWidth: t.hc ? bw : 0, borderColor: c.errorInk },

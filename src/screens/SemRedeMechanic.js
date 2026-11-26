@@ -1,5 +1,6 @@
 import React from 'react'
-import { View, Text, TextInput, Pressable, StyleSheet, Platform } from 'react-native'
+import { View, Text, TextInput, StyleSheet, Platform } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { theme } from '../lib/semRede/theme.js'
 export function Control({children,onPress,disabled=false,selected=false,label,colors=theme}) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled,selected}}

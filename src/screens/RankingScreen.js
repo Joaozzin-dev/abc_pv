@@ -1,16 +1,4 @@
-/**
- * Ranking — Liga do Plantão.
- * Ordem: MAIOR NÚMERO DE ACERTOS na Speed Run (Vale do Silêncio). O XP só desempata.
- * Jogadores reais, vindos dos perfis públicos (adultos com perfil visível).
- * Só entra quem tem acertos na Speed Run (score > 0). Você só aparece se já tiver jogado.
- *
- *   Liga   = acertos do Plantão + Sem rede somados
- *   Plantão / Sem rede = melhor partida de cada jogo
- *
- * Visual: mesma pixel art do menu e do Perfil (lib/pixel.js): caixas com sombra dura,
- * quadrados no lugar de círculos, tokens C.* e useTheme() (claro, escuro, alto contraste,
- * tamanho do texto e áreas de toque maiores valem aqui também).
- */
+
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Image, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -35,7 +23,6 @@ function fmtTime(ms) {
   return s < 60 ? `${s.toFixed(1)}s` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 }
 
-/* ------------------------- tema + estilos em cache ------------------------- */
 const cache = new WeakMap()
 function useS() {
   const t = useTheme()
@@ -47,7 +34,6 @@ function useS() {
   return [t, s]
 }
 
-/* ------------------------------ PEÇAS ------------------------------- */
 function SectionTitle({ children, style }) {
   const [, s] = useS()
   return (
@@ -59,7 +45,6 @@ function SectionTitle({ children, style }) {
 }
 
 function Medal({ cargo, state }) {
-  // state: earned | current | locked
   const [t, s] = useS()
   const big = state === 'current'
   const size = big ? 78 : 54
@@ -148,7 +133,6 @@ function Notice({ icon = 'flash', children, onPress, style }) {
   )
 }
 
-/** Lista do ranking com carregando / erro / vazio. */
 function Board({ rows, loading, error, reload, game, private: isPrivate }) {
   const [t, s] = useS()
   const myIdx = rows.findIndex((r) => r.me)
@@ -211,7 +195,6 @@ function Stat({ icon, label, value }) {
   )
 }
 
-/* ------------------------------ TELA -------------------------------- */
 export default function RankingScreen() {
   const insets = useSafeAreaInsets()
   const [t, s] = useS()
@@ -219,7 +202,6 @@ export default function RankingScreen() {
   const account = useStore((st) => st.account)
   const { players, mine: cloud, loading, error, reload } = useLeaderboard(account?.uid)
 
-  // sobe progresso privado, republica o cartão público e só então lê o ranking
   useEffect(() => {
     flushCloudSync()
       .catch(() => {})
@@ -227,7 +209,6 @@ export default function RankingScreen() {
       .finally(() => reload())
   }, [reload])
 
-  // Som + vibração ao abrir a aba do ranking.
   useEffect(() => {
     playRankingOpen()
   }, [])
@@ -245,7 +226,6 @@ export default function RankingScreen() {
   const mode = tab === 'liga' ? 'liga' : tab
   const rows = useMemo(() => (tab === 'feed' ? [] : rankPlayers(players, me, mode)), [players, me, mode, tab])
 
-  // janela de 4 medalhas em volta do cargo atual
   const first = Math.max(0, Math.min(cargo.index - 1, CARGOS.length - 4))
   const medals = CARGOS.slice(first, first + 4)
 
@@ -301,7 +281,6 @@ export default function RankingScreen() {
         <FeedView />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
-          {/* cargo + nível */}
           {!ready ? (
             <View style={{ paddingVertical: 28 }}>
               {error ? (

@@ -1,42 +1,17 @@
-/**
- * Kit de ilustrações — arquivos LOCAIS (ou URL direta de imagem).
- *
- * Pinterest = só moodboard. Baixe o arquivo com licença OK e coloque em:
- *   assets/illustrations/
- *
- * NÃO use assets oficiais do Duolingo (coruja, logo, tipografia).
- * Mascote oficial deste app: SARUÊ (opossum/gambá).
- *
- * require() só funciona se o arquivo existir no bundle. Enquanto não tiver PNG,
- * deixe o campo null e o app usa ilustração SVG de fallback.
- */
 
-// Descomente quando o PNG existir na pasta:
-// const sarue = require('../../assets/illustrations/sarue-idle.png')
+
 
 export const ASSETS = {
-  /** Mascote — idle */
   sarue: null,
-  /** Mascote — feliz (opcional) */
   sarueHappy: null,
-  /** Chefe */
   chefe: null,
-  /** Cátia (dev sênior) */
   catia: null,
-  /** Produto fone */
   produtoFone: null,
-  /** Resultado sucesso */
   sucesso: null,
-  /** Resultado derrota / precisa refatorar */
   derrota: null,
-  /** Ícone estrela / cadeado podem ficar nos Ionicons */
 }
 
-/**
- * Termos de busca + nome de arquivo sugerido (você baixa e renomeia).
- * Sites: Openclipart, Wikimedia Commons, Public Domain Vectors;
- * Freepik/Flaticon só com licença que permita o uso no app educacional.
- */
+
 export const ASSET_SEARCH_GUIDE = [
   {
     key: 'sarue',

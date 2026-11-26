@@ -1,8 +1,4 @@
-/**
- * Interpretador ABC (estilo Portugol) — tokenizer simples + execução.
- * Suporta: algoritmo, memoria, inicio/fim, tipos, atribuição, + - * /,
- * escreva/escreval, leia (usa defaults ou mapa de inputs).
- */
+
 
 function stripComment(line) {
   return line.replace(/\/\/.*$/, '').trim()
@@ -21,7 +17,6 @@ function evalExpr(expr, vars) {
   if ((e.startsWith('"') && e.endsWith('"')) || (e.startsWith("'") && e.endsWith("'"))) {
     return unquote(e)
   }
-  // replace variable names with values
   e = e.replace(/[a-zA-Z_]\w*/g, (name) => {
     if (Object.prototype.hasOwnProperty.call(vars, name)) {
       const v = vars[name]
@@ -29,23 +24,19 @@ function evalExpr(expr, vars) {
     }
     return name
   })
-  // only allow safe arithmetic
   if (/^[\d\s+\-*/().]+$/.test(e)) {
     try {
-      // eslint-disable-next-line no-new-func
       return Function(`"use strict"; return (${e})`)()
     } catch {
       return NaN
     }
   }
-  // fallback: single identifier already resolved
   if (Object.prototype.hasOwnProperty.call(vars, expr.trim())) return vars[expr.trim()]
   const n = Number(e)
   if (!isNaN(n)) return n
   return unquote(expr)
 }
 
-/** Extrai atribuições simples (compat + preview ao vivo). */
 export function extractVars(source, inputs = {}) {
   const result = runProgram(source, inputs)
   return result.vars
@@ -79,7 +70,6 @@ export function checkSyntax(source) {
     if (/^fim\b/i.test(line)) inInicio = false
 
     if (/^\w+\s*:\s*\w+/i.test(line) && !/memoria|algoritmo|inicio|fim/i.test(line)) {
-      // declaration ok in memoria block
     }
     if (inInicio && /^[a-zA-Z_]\w*\s*=/.test(line)) {
       const rhs = line.split('=').slice(1).join('=').trim()
@@ -93,16 +83,13 @@ export function checkSyntax(source) {
   return errors
 }
 
-/**
- * Executa o programa ABC.
- * @returns {{ vars: object, output: string[], errors: array, ok: boolean }}
- */
+
 export function runProgram(source, inputs = {}) {
   const vars = {}
   const output = []
   const errors = []
   const lines = String(source || '').split('\n')
-  let phase = 'header' // header | memoria | inicio
+  let phase = 'header'
 
   const defaultInputs = {
     produto: inputs.produto ?? 'Fone Bluetooth',
@@ -135,7 +122,6 @@ export function runProgram(source, inputs = {}) {
     }
 
     if (phase === 'memoria') {
-      // nome: tipo
       const decl = line.match(/^([a-zA-Z_]\w*)\s*:\s*(caractere|inteiro|real|real_br)\b/i)
       if (decl) {
         const name = decl[1]
@@ -146,7 +132,6 @@ export function runProgram(source, inputs = {}) {
     }
 
     if (phase === 'inicio') {
-      // escreval("...") or escreval("a", var)
       const ew = line.match(/^escreva(l)?\s*\((.*)\)\s*$/i)
       if (ew) {
         const args = splitArgs(ew[2])
@@ -156,11 +141,10 @@ export function runProgram(source, inputs = {}) {
         })
         const text = parts.join('')
         if (ew[1]) output.push(text)
-        else output.push(text) // escreva also to output for mobile simplicity
+        else output.push(text)
         continue
       }
 
-      // leia(var)
       const rd = line.match(/^leia\s*\(\s*([a-zA-Z_]\w*)\s*\)\s*$/i)
       if (rd) {
         const name = rd[1]
@@ -175,7 +159,6 @@ export function runProgram(source, inputs = {}) {
         continue
       }
 
-      // assignment
       const as = line.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/)
       if (as) {
         const name = as[1]
@@ -229,7 +212,6 @@ function splitArgs(s) {
   return args
 }
 
-/** Rule Engine WCAG + logs estilo terminal CI */
 export function runChecks(type, vars) {
   const logs = []
   const push = (ok, code, msg) => {
@@ -279,7 +261,6 @@ export function runChecks(type, vars) {
     push(ok, 'FAIL', ok ? 'Hierarquia visual adequada' : 'contraste = "bom" e destaque_titulo = "sim"')
   }
 
-  // generic safety
   if (String(vars.animacao || '').toLowerCase() === 'ping_rapido') {
     push(false, 'CRITICAL', 'Risco de epilepsia fotossensível — evite animação agressiva')
   }
@@ -291,7 +272,6 @@ export function runChecks(type, vars) {
   else if (failed.length === 1) verdict = 'gambiarra'
   else if (failed.length > 0) verdict = 'demitido'
 
-  // refine: all pass = success; one fail = gambiarra; any critical or majority fail = demitido
   if (failed.length === 0) verdict = 'success'
   else if (critical) verdict = 'demitido'
   else if (failed.length === 1 && logs.length > 1) verdict = 'gambiarra'

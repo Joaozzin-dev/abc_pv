@@ -1,4 +1,3 @@
-// Same identity as the supplied phases. Host can override each token.
 export const theme = {
   background: '#FFF8EA', surface: '#FFFFFF', ink: '#1F2A48', muted: '#535D79',
   border: '#EADFC5', primary: '#B72B62', primarySoft: '#FFE3EE',

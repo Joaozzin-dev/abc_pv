@@ -1,4 +1,3 @@
-/** Mundo 1 — Loja do Tonho (ABC + a11y prática) */
 export const CHALLENGES = [
   { id: 'd1', order: 1, world: 'tonho', chapter: 1, title: 'Cadê o botão?', blurb: 'Botão de compra quase invisível (baixa visão).', type: 'contrast', a11y: 'Contraste WCAG 1.4.3',
     code: `algoritmo "botao_compra"\nmemoria\n    cor_texto: caractere\ninicio\n    cor_texto = "cinza_claro"\n    escreval("Botão configurado")\nfim` },
@@ -16,7 +15,6 @@ export const CHALLENGES = [
     code: `algoritmo "hierarquia"\nmemoria\n    contraste: caractere\n    destaque_titulo: caractere\inicio\n    contraste = "extremo"\n    destaque_titulo = "nao"\n    escreval("Hierarquia ok")\nfim` },
 ]
 
-/** Mundo 2 — Vale do Silêncio (usuário final, SAC, impacto social) */
 export const VALE_CHALLENGES = [
   { id: 'v1', order: 8, world: 'vale', chapter: 3, title: 'O silêncio do SAC', blurb: 'Usuária relata: “não consigo concluir a compra com o leitor de tela”.', type: 'hierarchy', a11y: 'Nome acessível / hierarquia',
     code: `algoritmo "sac_leitor"\nmemoria\n    contraste: caractere\n    destaque_titulo: caractere\ninicio\n    contraste = "extremo"\n    destaque_titulo = "nao"\n    escreval("Formulário")\nfim` },

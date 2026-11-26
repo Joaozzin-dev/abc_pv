@@ -1,9 +1,4 @@
-/**
- * Painel "O QUE FAZER" de cada missão.
- * Usa os dados que já existem em MISSIONS: task, goals, steps, hint/hints.
- *
- *  <GuidePanel key={idx} mission={m} onTutorial={coachCtrl.reopen} />
- */
+
 import { useState } from 'react'
 import { Platform } from 'react-native'
 import { View, Text, Pressable, Ionicons } from '../lib/themedRN'

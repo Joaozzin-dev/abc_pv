@@ -1,23 +1,4 @@
-/**
- * Banco da Speed Run (Vale do Silêncio).
- *
- * Cada banco tem:
- *   items: perguntas fixas (100 por banco)
- *   gens:  geradores que criam perguntas novas com números sorteados
- *          (a tela mistura 1 gerada a cada 4 perguntas)
- *
- * Tipos de pergunta, todos de toque rápido:
- *   mc     escolha: 3 alternativas
- *   tf     verdadeiro ou falso
- *   dec    decisão rápida: cenário + 2 ações (a certa e a errada)
- *   code   "o que aparece?": mostra um código e 3 resultados
- *   fix    complete a lacuna (____) do código
- *   bug    toque na linha com erro
- *   order  toque nas linhas/passos NA ORDEM certa (escreva já na ordem correta)
- *   odd    intruso: 4 itens, toque no que NÃO pertence
- *
- * Para adicionar: copie uma linha, mude o id (único) e o conteúdo.
- */
+
 
 const mc = (id, q, a, w) => ({ id, t: 'mc', q, a, w })
 const tf = (id, q, a) => ({ id, t: 'tf', q, a })
@@ -28,11 +9,7 @@ const bug = (id, q, code, a) => ({ id, t: 'bug', q, code, a })
 const order = (id, q, lines) => ({ id, t: 'order', q, lines })
 const odd = (id, q, items, a) => ({ id, t: 'odd', q, items, a })
 
-/* ------------------------------------------------------------------ */
-/*  PLANTÃO · lógica, comparações e acessibilidade                     */
-/* ------------------------------------------------------------------ */
 export const PLANTAO = [
-  /* escolha */
   mc('p-m01', 'Qual operador exige que as DUAS condições sejam verdadeiras?', 'e', ['ou', 'nao']),
   mc('p-m02', 'O que o "nao" faz?', 'Inverte verdadeiro e falso', ['Soma dois valores', 'Mostra na tela']),
   mc('p-m03', 'Qual palavra mostra um texto na tela?', 'escreval', ['leia', 'se']),
@@ -48,7 +25,6 @@ export const PLANTAO = [
   mc('p-m13', 'Frase de voz ambígua: o sistema deve', 'perguntar e oferecer botão', ['adivinhar', 'ficar mudo']),
   mc('p-m14', 'Depois de consertar uma parte, o certo é:', 'testar tudo de novo', ['liberar direto', 'apagar os testes']),
 
-  /* verdadeiro ou falso */
   tf('p-t01', 'Com estoque 0 e pagamento aprovado, "estoque > 0 e pagamento_aprovado" é verdadeiro.', false),
   tf('p-t02', 'Com "ou", basta uma condição verdadeira.', true),
   tf('p-t03', 'Com "e", basta uma condição verdadeira.', false),
@@ -66,7 +42,6 @@ export const PLANTAO = [
   tf('p-t15', 'Cancelar por voz deve pedir confirmação.', true),
   tf('p-t16', 'Mostrar o erro só em vermelho basta para todos.', false),
 
-  /* o que aparece? */
   out('p-o01', ['total <- 180', 'se total > 200 entao', '   total <- total - 30', 'fimse', 'escreval(total)'], '180', ['150', '210']),
   out('p-o02', ['total <- 250', 'se total > 200 entao', '   total <- total - 30', 'fimse', 'escreval(total)'], '220', ['250', '280']),
   out('p-o03', ['estoque <- 0', 'se estoque > 0 entao', '   escreval("Disponível")', 'senao', '   escreval("Indisponível")', 'fimse'], 'Indisponível', ['Disponível', 'nada']),
@@ -78,7 +53,6 @@ export const PLANTAO = [
   out('p-o09', ['preco <- 20', 'qtd <- 3', 'escreval(preco * qtd)'], '60', ['23', '203']),
   out('p-o10', ['pagamento <- falso', 'se pagamento == falso entao', '   escreval("Tente outro cartão")', 'fimse'], 'Tente outro cartão', ['nada', 'falso']),
 
-  /* complete */
   fix('p-f01', 'Desconto só acima de 200.', ['se total ____ entao', '   total <- total - 30', 'fimse'], '> 200', ['< 200', '>= 100']),
   fix('p-f02', 'Liberar só com as duas condições.', ['se estoque > 0 ____ pago entao', '   escreval("Liberada")', 'fimse'], 'e', ['ou', 'nao']),
   fix('p-f03', 'Guardar o resultado.', ['total ____ preco * qtd'], '<-', ['==', '>']),
@@ -88,7 +62,6 @@ export const PLANTAO = [
   fix('p-f07', 'Avisar o cliente.', ['se pagamento == falso entao', '   escreval(____)', 'fimse'], '"Pagamento não aprovado. Tente outro cartão."', ['"Erro"', '"..."']),
   fix('p-f08', 'Avisar quando NÃO há estoque.', ['se ____ estoque > 0 entao', '   escreval("Esgotado")', 'fimse'], 'nao', ['e', 'ou']),
 
-  /* ache o erro */
   bug('p-b01', 'Meta: liberar só com estoque E pagamento.', ['se estoque > 0 ou pago entao', '   escreval("Liberada")', 'senao', '   escreval("Bloqueada")', 'fimse'], 0),
   bug('p-b02', 'Meta: desconto só acima de 200.', ['se total >= 100 entao', '   total <- total - 30', 'fimse'], 0),
   bug('p-b03', 'Meta: dizer "Indisponível" com estoque 0.', ['se estoque >= 0 entao', '   escreval("Disponível")', 'senao', '   escreval("Indisponível")', 'fimse'], 0),
@@ -98,33 +71,27 @@ export const PLANTAO = [
   bug('p-b07', 'Meta: desconto (tirar R$ 30) para quem passou de 200.', ['se total > 200 entao', '   total <- total + 30', 'fimse'], 1),
   bug('p-b08', 'Meta: bloquear quando NÃO houver estoque.', ['se estoque > 0 entao', '   escreval("Bloqueado")', 'fimse'], 0),
 
-  /* ---- novas: escolha ---- */
   mc('p-m15', 'Qual símbolo guarda um valor numa variável?', '<-', ['==', '>=']),
   mc('p-m16', 'Qual operador compara se dois valores são iguais?', '==', ['<-', 'e']),
   mc('p-m17', 'O que significa ">="?', 'maior ou igual', ['menor ou igual', 'diferente']),
   mc('p-m18', 'Um bom teste de limite para "idade >= 18" é:', 'idade = 18', ['idade = 50', 'idade = 7']),
 
-  /* ---- novas: verdadeiro ou falso ---- */
   tf('p-t17', '"estoque <= 0" é verdadeiro quando estoque = 0.', true),
   tf('p-t18', 'Se x é verdadeiro, "nao x" é falso.', true),
   tf('p-t19', 'Mostrar o erro só pela cor é suficiente.', false),
   tf('p-t20', 'O botão "Pagar" precisa de um nome que o leitor de tela consiga ler.', true),
 
-  /* ---- novas: o que aparece? ---- */
   out('p-o11', ['a <- 4', 'b <- 6', 'se a < b e b < 10 entao', '   escreval("ok")', 'senao', '   escreval("falhou")', 'fimse'], 'ok', ['falhou', 'nada']),
   out('p-o12', ['total <- 100', 'desc <- 0', 'se total >= 100 entao', '   desc <- 15', 'fimse', 'escreval(total - desc)'], '85', ['100', '115']),
   out('p-o13', ['x <- 3', 'y <- x * 2', 'x <- y + 1', 'escreval(x)'], '7', ['6', '3']),
   out('p-o14', ['pago <- verdadeiro', 'se nao pago entao', '   escreval("Cobrar")', 'senao', '   escreval("Entregar")', 'fimse'], 'Entregar', ['Cobrar', 'nada']),
 
-  /* ---- novas: complete ---- */
   fix('p-f09', 'Comparar igualdade.', ['se status ____ "pago" entao', '   escreval("Ok")', 'fimse'], '==', ['<-', 'e']),
   fix('p-f10', 'Aplicar 10% de desconto.', ['total <- total ____ 0.9'], '*', ['+', '==']),
 
-  /* ---- novas: ache o erro ---- */
   bug('p-b09', 'Meta: avisar quando o estoque é zero.', ['se estoque == 0 entao', '   escreval("Em estoque")', 'fimse'], 1),
   bug('p-b10', 'Meta: mostrar a quantidade na tela.', ['qtd <- 4', 'qtd <- qtd + 1', 'leia(qtd)'], 2),
 
-  /* ---- novas: ordene ---- */
   order('p-r01', 'Monte o programa na ordem certa.', ['preco <- 20', 'qtd <- 3', 'total <- preco * qtd', 'escreval(total)']),
   order('p-r02', 'Ordene o bloco de estoque.', ['se estoque > 0 entao', '   escreval("Disponível")', 'senao', '   escreval("Indisponível")', 'fimse']),
   order('p-r03', 'Fluxo: pedir, calcular, mostrar.', ['leia(preco)', 'total <- preco * 2', 'escreval(total)']),
@@ -134,7 +101,6 @@ export const PLANTAO = [
   order('p-r07', 'Ordem para um botão acessível.', ['Dar nome ao botão', 'Aumentar para 44 px', 'Checar o contraste', 'Testar com leitor de tela']),
   order('p-r08', 'Ordem de escrever e rodar.', ['Escrever o código', 'Rodar', 'Ver o resultado', 'Corrigir se precisar']),
 
-  /* ---- novas: intruso ---- */
   odd('p-i01', 'Qual NÃO é operador lógico?', ['e', 'ou', 'nao', 'escreval'], 'escreval'),
   odd('p-i02', 'Qual NÃO é comparação?', ['>=', '==', '<', '<-'], '<-'),
   odd('p-i03', 'Qual NÃO ajuda na acessibilidade?', ['Texto alternativo', 'Contraste alto', 'Botão grande', 'Aviso só por som'], 'Aviso só por som'),
@@ -144,7 +110,6 @@ export const PLANTAO = [
   odd('p-i07', 'Qual NÃO é tipo de dado?', ['caractere', 'real', 'inteiro', 'fimse'], 'fimse'),
   odd('p-i08', 'Qual NÃO é entrada de dados?', ['leia', 'teclado', 'toque na tela', 'escreval'], 'escreval'),
 
-  /* ---- novas: decisão rápida ---- */
   dec('p-d01', 'Cliente sem estoque. Você:', 'Mostra "Indisponível"', 'Deixa a tela em branco'),
   dec('p-d02', 'Total passou de 200. Você:', 'Aplica o desconto', 'Ignora a regra'),
   dec('p-d03', 'Pagamento falhou. Você:', 'Explica e sugere outro cartão', 'Só mostra "Erro"'),
@@ -159,11 +124,7 @@ export const PLANTAO = [
   dec('p-d12', 'Erro mostrado só em vermelho. Você:', 'Adiciona texto também', 'Deixa só a cor'),
 ]
 
-/* ------------------------------------------------------------------ */
-/*  SEM REDE · estados, eventos, depuração e acessibilidade            */
-/* ------------------------------------------------------------------ */
 export const SEM_REDE = [
-  /* escolha */
   mc('s-m01', 'Quando a internet cai, o app deve:', 'avisar e explicar o que fazer', ['fechar sozinho', 'ficar em branco']),
   mc('s-m02', 'Um estado é:', 'o que o app lembra agora', ['uma cor', 'um som']),
   mc('s-m03', 'Um evento é:', 'algo que acontece, como um toque', ['uma variável fixa', 'um erro de digitação']),
@@ -179,7 +140,6 @@ export const SEM_REDE = [
   mc('s-m13', 'Uma boa mensagem de erro diz:', 'o que houve e o que fazer', ['só "Erro"', 'um código secreto']),
   mc('s-m14', 'Timeout significa que:', 'a resposta demorou demais', ['a tela girou', 'a bateria acabou']),
 
-  /* verdadeiro ou falso */
   tf('s-t01', 'Um estado guarda algo que o app lembra.', true),
   tf('s-t02', 'Um toque na tela é um evento.', true),
   tf('s-t03', 'Ao depurar, mude várias coisas de uma vez.', false),
@@ -197,7 +157,6 @@ export const SEM_REDE = [
   tf('s-t15', 'Timeout é quando a resposta chega rápido demais.', false),
   tf('s-t16', 'Botão pequeno pode prejudicar quem tem dificuldade motora.', true),
 
-  /* o que aparece? */
   out('s-o01', ['processando <- falso', 'se processando == falso entao', '   processando <- verdadeiro', '   escreval("Adicionado")', 'senao', '   escreval("Aguarde")', 'fimse'], 'Adicionado', ['Aguarde', 'nada']),
   out('s-o02', ['processando <- verdadeiro', 'se processando == falso entao', '   processando <- verdadeiro', '   escreval("Adicionado")', 'senao', '   escreval("Aguarde")', 'fimse'], 'Aguarde', ['Adicionado', 'nada']),
   out('s-o03', ['qtd <- 0', 'qtd <- qtd + 1', 'qtd <- qtd + 1', 'escreval(qtd)'], '2', ['0', '1']),
@@ -209,7 +168,6 @@ export const SEM_REDE = [
   out('s-o09', ['x <- 10', 'x <- x / 2', 'escreval(x)'], '5', ['20', '12']),
   out('s-o10', ['audio <- falso', 'se audio entao', '   escreval("som")', 'fimse', 'escreval("tela: Pedido recebido")'], 'tela: Pedido recebido', ['som', 'nada']),
 
-  /* complete */
   fix('s-f01', 'Lembrar que está ocupado.', ['processando <- ____'], 'verdadeiro', ['falso', '0']),
   fix('s-f02', 'Só aceitar se estiver livre.', ['se processando ____ falso entao', '   escreval("Adicionado")', 'fimse'], '==', ['<-', '>']),
   fix('s-f03', 'Aviso quando a rede cai.', ['se online == falso entao', '   escreval(____)', 'fimse'], '"Sem conexão. Tente de novo."', ['"Erro"', '""']),
@@ -219,7 +177,6 @@ export const SEM_REDE = [
   fix('s-f07', 'Leitor fala só para quem usa.', ['se ____ entao', '   escreval("leitor: Pedido recebido")', 'fimse'], 'leitor', ['audio', 'nao leitor']),
   fix('s-f08', 'Fechar o bloco.', ['se online entao', '   escreval("Enviando")', '____'], 'fimse', ['senao', 'entao']),
 
-  /* ache o erro */
   bug('s-b01', 'Meta: só somar quando estiver livre.', ['se processando == falso entao', '   quantidade <- quantidade + 1', 'senao', '   quantidade <- quantidade + 1', 'fimse'], 3),
   bug('s-b02', 'Meta: lembrar que ficou ocupado.', ['se processando == falso entao', '   processando <- falso', '   quantidade <- quantidade + 1', 'fimse'], 1),
   bug('s-b03', 'Meta: avisar quando a rede cair.', ['se online == falso entao', '   escreval("Erro")', 'fimse'], 1),
@@ -229,33 +186,27 @@ export const SEM_REDE = [
   bug('s-b07', 'Meta: guardar o total.', ['preco <- 20', 'total == preco * 2', 'escreval(total)'], 1),
   bug('s-b08', 'Meta: finalizar só com internet E carrinho.', ['se online ou carrinho > 0 entao', '   escreval("Finalizar")', 'fimse'], 0),
 
-  /* ---- novas: escolha ---- */
   mc('s-m15', 'App ocupado e a pessoa toca de novo. O app deve:', 'ignorar o toque e avisar "Aguarde"', ['somar de novo', 'fechar o app']),
   mc('s-m16', 'Um "bug" é:', 'um erro no programa', ['um tipo de botão', 'uma cor']),
   mc('s-m17', 'Guardar dados no aparelho (cache) serve para:', 'usar sem rede', ['escurecer a tela', 'apagar o histórico']),
   mc('s-m18', 'Qual é um exemplo de estado?', 'online = falso', ['Toque no botão', 'Erro de digitação']),
 
-  /* ---- novas: verdadeiro ou falso ---- */
   tf('s-t17', 'Um app pode funcionar parcialmente sem rede, quando possível.', true),
   tf('s-t18', 'Um registro (log) ajuda a descobrir o que houve antes do erro.', true),
   tf('s-t19', '"Algo deu errado" explica bem o que fazer.', false),
   tf('s-t20', 'Escrever "Carregando" na tela também ajuda o leitor de tela.', true),
 
-  /* ---- novas: o que aparece? ---- */
   out('s-o11', ['carrinho <- 0', 'online <- verdadeiro', 'se carrinho > 0 e online entao', '   escreval("Finalizar")', 'senao', '   escreval("Carrinho vazio")', 'fimse'], 'Carrinho vazio', ['Finalizar', 'nada']),
   out('s-o12', ['tentativas <- 3', 'processando <- falso', 'se processando == falso entao', '   tentativas <- tentativas - 1', 'fimse', 'escreval(tentativas)'], '2', ['3', '1']),
   out('s-o13', ['espera <- 5', 'limite <- 5', 'se espera > limite entao', '   escreval("Timeout")', 'senao', '   escreval("OK")', 'fimse'], 'OK', ['Timeout', '5']),
   out('s-o14', ['qtd <- 1', 'qtd <- qtd * 3', 'qtd <- qtd + 2', 'escreval(qtd)'], '5', ['3', '9']),
 
-  /* ---- novas: complete ---- */
   fix('s-f09', 'Avisar que vai tentar de novo.', ['se falhou e tentativas > 0 entao', '   tentativas <- tentativas - 1', '   escreval(____)', 'fimse'], '"Tentando de novo..."', ['"Erro"', '""']),
   fix('s-f10', 'Terminou: app livre de novo.', ['processando <- ____'], 'falso', ['verdadeiro', '0']),
 
-  /* ---- novas: ache o erro ---- */
   bug('s-b09', 'Meta: avisar quando a internet voltar.', ['se online entao', '   escreval("Sem conexão")', 'fimse'], 1),
   bug('s-b10', 'Meta: diminuir as tentativas.', ['tentativas <- 3', 'tentativas <- tentativas + 1', 'escreval(tentativas)'], 1),
 
-  /* ---- novas: ordene ---- */
   order('s-r01', 'Rede caiu: ordem certa.', ['Detectar que ficou offline', 'Mostrar aviso na tela', 'Guardar o carrinho no aparelho', 'Reenviar quando voltar']),
   order('s-r02', 'Ordem de um toque seguro.', ['Receber o toque', 'Marcar processando', 'Fazer a ação', 'Liberar de novo']),
   order('s-r03', 'Ordem da depuração.', ['Reproduzir o erro', 'Achar a causa', 'Corrigir', 'Rodar a regressão']),
@@ -265,7 +216,6 @@ export const SEM_REDE = [
   order('s-r07', 'Monte a contagem.', ['tentativas <- 3', 'tentativas <- tentativas - 1', 'escreval(tentativas)']),
   order('s-r08', 'Ordem de um teste.', ['Definir o caso de teste', 'Executar', 'Comparar com o esperado', 'Anotar o resultado']),
 
-  /* ---- novas: intruso ---- */
   odd('s-i01', 'Qual NÃO é um evento?', ['Toque no botão', 'Rede caiu', 'Tempo esgotou', 'processando = verdadeiro'], 'processando = verdadeiro'),
   odd('s-i02', 'Qual NÃO é um estado?', ['online = falso', 'carrinho = 3', 'processando = verdadeiro', 'Toque no botão'], 'Toque no botão'),
   odd('s-i03', 'Qual NÃO é passo de depuração?', ['Reproduzir o erro', 'Achar a causa', 'Testar de novo', 'Apagar o teste'], 'Apagar o teste'),
@@ -275,7 +225,6 @@ export const SEM_REDE = [
   odd('s-i07', 'Qual NÃO é uma entrada?', ['Teclado', 'Toque', 'Voz', 'Mensagem na tela'], 'Mensagem na tela'),
   odd('s-i08', 'Qual NÃO é causa comum de timeout?', ['Rede lenta', 'Servidor ocupado', 'Resposta demorada', 'Tela bonita'], 'Tela bonita'),
 
-  /* ---- novas: decisão rápida ---- */
   dec('s-d01', 'Rede caiu no pagamento. Você:', 'Avisa e guarda o pedido', 'Fecha o app'),
   dec('s-d02', 'Toque duplo em "Pedir". Você:', 'Ignora o 2º e avisa "Aguarde"', 'Soma o pedido duas vezes'),
   dec('s-d03', 'Voz ambígua. Você:', 'Pergunta e mostra botões', 'Adivinha'),
@@ -290,9 +239,6 @@ export const SEM_REDE = [
   dec('s-d12', 'Botão pequeno e pessoa com tremor. Você:', 'Aumenta a área de toque', 'Pede para ter cuidado'),
 ]
 
-/* ------------------------------------------------------------------ */
-/*  GERADORES · perguntas novas a cada partida (números sorteados)     */
-/* ------------------------------------------------------------------ */
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
 const pick = (arr) => arr[rnd(0, arr.length - 1)]
 const num = (n) => String(n).replace('.', ',')
@@ -312,7 +258,6 @@ function distinct(correct, extras) {
   return out
 }
 
-/** "Com total = 180, 'total > 200' é...?" */
 function genCompare() {
   const v = pick(['total', 'estoque', 'pontos'])
   const thr = rnd(2, 30) * 10
@@ -322,7 +267,6 @@ function genCompare() {
   return { id: `g-cmp-${v}-${val}-${op}-${thr}`, t: 'tf', q: `Com ${v} = ${val}, "${v} ${op} ${thr}" é verdadeiro.`, a: r }
 }
 
-/** e / ou com estoque e pagamento. */
 function genLogic() {
   const est = pick([0, 5])
   const pago = pick([true, false])
@@ -336,7 +280,6 @@ function genLogic() {
   }
 }
 
-/** Conta com desconto: quanto vale o total no final? */
 function genCalc() {
   const P = rnd(1, 8) * 5
   const Q = rnd(2, 6)
@@ -355,7 +298,6 @@ function genCalc() {
   }
 }
 
-/** Acessibilidade: fonte, botão e contraste. */
 function genAccess() {
   const kind = pick(['fonte', 'botao', 'contraste'])
   if (kind === 'fonte') {
@@ -370,14 +312,12 @@ function genAccess() {
   return { id: `g-acc-c${r}`, t: 'tf', q: `Contraste ${num(r)}:1 em texto normal: passa no AA (mínimo 4,5:1).`, a: r >= 4.5 }
 }
 
-/** Timeout: demorou mais que o limite? */
 function genTimeout() {
   const l = rnd(2, 8)
   const e = pick([l - 1, l + 1, l + 2, l - 2, l + 4].filter((x) => x > 0 && x !== l))
   return { id: `g-to-${e}-${l}`, t: 'tf', q: `Resposta em ${e} s e limite de ${l} s: houve timeout.`, a: e > l }
 }
 
-/** Tentativas: o que sobra depois de falhar K vezes? */
 function genRetry() {
   const N = rnd(4, 9)
   const K = rnd(1, 3)

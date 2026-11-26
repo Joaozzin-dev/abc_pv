@@ -1,8 +1,4 @@
-/**
- * Memória de aprendizagem + calendário de atividade + dificuldade por fase.
- * Dificuldade é interna: erros consecutivos + tempo no exercício.
- * Revisão só é sugerida quando o aluno realmente precisa (badge no Duo da Journey).
- */
+
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
   cloudSaveMemory,
@@ -17,16 +13,7 @@ import {
 const MEMORY_KEY = 'learning:memory:v1'
 const ACTIVITY_KEY = 'learning:activity:v1'
 
-/**
- * phaseStats[phaseKey] = {
- *   consecutiveErrors: number,
- *   totalErrors: number,
- *   totalTimeMs: number,
- *   attempts: number,
- *   lastMissionStartedAt: number|null,
- *   needsReview: boolean,
- * }
- */
+
 const EMPTY_MEMORY = {
   errors: [],
   consecutiveCorrect: 0,
@@ -55,7 +42,6 @@ export async function loadLearningMemory() {
       memEmit()
     }
   } catch (_) {}
-  // Tenta mesclar o que estiver no Firebase (se o app tiver login/Firebase)
   try {
     const remote = await cloudLoadMemory(null)
     if (remote && (remote.errors || remote.phaseStats)) {
@@ -76,19 +62,16 @@ let cloudTimer = null
 function persistMemory() {
   AsyncStorage.setItem(MEMORY_KEY, JSON.stringify(memoryState)).catch(() => {})
   memEmit()
-  // Espelha no Firebase (debounced) sem bloquear a UI
   if (cloudTimer) clearTimeout(cloudTimer)
   cloudTimer = setTimeout(() => {
     cloudSaveMemory(null, memoryState).catch(() => {})
   }, 400)
 }
 
-/** Loga evento de missão no Firebase (erro/acerto). */
 function logMissionCloud(event) {
   cloudLogMissionEvent(null, event).catch(() => {})
 }
 
-/** Loga interação de revisão no Firebase. */
 export function logReviewCloud(event) {
   cloudLogReviewEvent(null, event).catch(() => {})
 }
@@ -117,21 +100,17 @@ function ensurePhase(phase) {
   return memoryState.phaseStats[key]
 }
 
-/** Critério interno: revisão se houve erro na fase OU tempo médio alto nos exercícios. */
 function recomputeNeedsReview(st) {
   const avgTime = st.attempts > 0 ? st.totalTimeMs / st.attempts : 0
-  // 1+ erro consecutivo OU média acima de 60s com 2+ tentativas
   st.needsReview = st.consecutiveErrors >= 1 || (st.attempts >= 2 && avgTime >= 60000)
 }
 
-/** Inicia contagem de tempo de um desafio. */
 export function startMissionTimer(phase) {
   const st = ensurePhase(phase)
   st.lastMissionStartedAt = Date.now()
   persistMemory()
 }
 
-/** Encerra o timer e acumula tempo (chamar ao acertar ou sair). */
 export function endMissionTimer(phase) {
   const st = ensurePhase(phase)
   if (st.lastMissionStartedAt) {
@@ -144,7 +123,6 @@ export function endMissionTimer(phase) {
   }
 }
 
-/** Registra erro: aumenta erros consecutivos da fase e reavalia revisão. */
 export function recordError({
   phase,
   mission,
@@ -206,12 +184,10 @@ export function markFixed({ phase, mission, concept }) {
   persistMemory()
 }
 
-/** Acerto: zera erros consecutivos da fase, acumula tempo, reavalia revisão. */
 export function recordCorrect(phase) {
   endMissionTimer(phase)
   const st = ensurePhase(phase)
   st.consecutiveErrors = 0
-  // Se já tinha muitos erros no total, ainda pode precisar de revisão até melhorar
   if (st.totalErrors <= 1) st.needsReview = false
   else recomputeNeedsReview(st)
 
@@ -237,14 +213,11 @@ export function recentOpenErrors(phase, limit = 5) {
   return (same.length ? same : list).slice(0, limit)
 }
 
-/** Há revisão disponível em alguma fase? (badge ! no Duo da Journey) */
 export function hasReviewAvailable() {
   const stats = memoryState.phaseStats || {}
-  // Só a flag needsReview controla o aviso (some ao confirmar "Sim, entendi")
   return Object.values(stats).some((s) => s && s.needsReview)
 }
 
-/** Fases que precisam de revisão (para o Duo explicar). */
 export function phasesNeedingReview() {
   const stats = memoryState.phaseStats || {}
   return Object.entries(stats)
@@ -257,14 +230,12 @@ export function phasesNeedingReview() {
     }))
 }
 
-/** Limpa flag de revisão de uma fase (após o aluno confirmar que entendeu). */
 export function clearPhaseReview(phase) {
   const key = phase || 'geral'
   const st = ensurePhase(key)
   st.needsReview = false
   st.consecutiveErrors = 0
 
-  // Marca erros dessa fase como resolvidos (senão o histórico fica "aberto")
   const errors = (memoryState.errors || []).map((e) => {
     if (e && !e.fixed && (e.phase === key || e.phase === phase)) {
       return { ...e, fixed: true }
@@ -284,9 +255,6 @@ export function clearPhaseReview(phase) {
   logReviewCloud({ action: 'clear_phase_review', phase: key })
 }
 
-/* ------------------------------------------------------------------ */
-/*  Calendário de atividade                                            */
-/* ------------------------------------------------------------------ */
 let activityDates = new Set()
 const actListeners = new Set()
 const actSubscribe = (cb) => {
@@ -352,7 +320,6 @@ export function currentStreak() {
   return streak
 }
 
-/** Dias ativos do mês (para desenhar faixas de ofensiva). */
 export function activeDaysInMonth(year, month0) {
   const out = new Set()
   activityDates.forEach((k) => {
@@ -362,9 +329,6 @@ export function activeDaysInMonth(year, month0) {
   return out
 }
 
-/* ------------------------------------------------------------------ */
-/*  Níveis — 4 fases concluídas = Dev Pleno (restante ajustável depois) */
-/* ------------------------------------------------------------------ */
 export const LEVELS = [
   {
     id: 'estagiario',
@@ -436,9 +400,6 @@ export function nextLevel(current) {
   return i >= 0 && i < LEVELS.length - 1 ? LEVELS[i + 1] : null
 }
 
-/* ------------------------------------------------------------------ */
-/*  Insígnias por fase                                                 */
-/* ------------------------------------------------------------------ */
 export const BADGES = {
   fase1: {
     id: 'fase1',
@@ -478,9 +439,6 @@ export const BADGES = {
   },
 }
 
-/* ------------------------------------------------------------------ */
-/*  Frases de apoio por fase                                           */
-/* ------------------------------------------------------------------ */
 export const SUPPORT = {
   fase1: {
     correct: [

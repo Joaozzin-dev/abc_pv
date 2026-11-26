@@ -10,27 +10,17 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { View, Text, TextInput, Pressable, ScrollView, Ionicons } from '../lib/themedRN'
 import { C, PERSON_COLORS } from '../lib/colors'
-import * as Speech from 'expo-speech'
-// expo-audio é opcional: se o módulo nativo não existir no app, usa a voz do aparelho
-let useAudioPlayer = null
-let useAudioPlayerStatus = null
-try {
-  const ea = require('expo-audio')
-  useAudioPlayer = ea.useAudioPlayer
-  useAudioPlayerStatus = ea.useAudioPlayerStatus
-} catch (e) {}
-import VOZES from '../assets/voz'
 import { sfx, music } from '../lib/sounds'
 import { bgm } from '../lib/bgm'
 import { buzz } from '../lib/haptics'
 import ListenButton from '../lib/ListenButton'
 import { PX, PixelBox, PixelBar, Checker } from '../lib/pixel'
 import { useTheme } from '../screens/ProfileScreen'
+import { readableOn } from '../lib/contrast'
 
-// escala de texto do tema (atualizada a cada render da fase)
 let fs = (n) => n
-let cs = (n) => n // texto de código
-let focusOn = false // modo foco
+let cs = (n) => n
+let focusOn = false
 import { CoachOverlay, CoachTarget, useCoach } from '../components/CoachMarks'
 import GuidePanel from '../components/GuidePanel'
 import {
@@ -42,21 +32,8 @@ import {
   startMissionTimer,
 } from './learningMemory'
 
-/**
- * FASE 4 — A inauguração da Loja do Tonho  (CAPÍTULO FINAL)
- * Capítulo 4 · Eventos, estados, entradas, saídas, variáveis, depuração e testes
- *
- * 1 O pedido fantasma (Cláudia)          · 2 O microfone confuso (Júlia)
- * 3 Pedido confirmado, ninguém sabe      · 4 A promoção que quebra a tela
- * 5 A inauguração está nas suas mãos     · Epílogo: a loja como ela ficou + a moral
- *
- * Uso:  <Fase4 onClose={() => ...} onFinish={({ mistakes, stars }) => ...} />
- * Arquivo autônomo: mesma paleta e mesmos componentes visuais das Fases 2 e 3.
- */
 
-/* ------------------------------------------------------------------ */
-/*  PALETA                                                             */
-/* ------------------------------------------------------------------ */
+
 const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 
 const tap = () => sfx?.tap?.()
@@ -73,11 +50,6 @@ const bad = () => {
   buzz.fail()
 }
 
-/*@@LOGIC-START@@*/
-/* ------------------------------------------------------------------ */
-/*  MOTOR: MINI-INTERPRETADOR + TESTES DE CADA MISSÃO                  */
-/*  (se/senao, comparações, e/ou/nao, textos, escreval)                */
-/* ------------------------------------------------------------------ */
 const fmt = (n) =>
   typeof n === 'boolean'
     ? n
@@ -271,7 +243,6 @@ function execBlock(stmts, env, out, declared) {
   }
 }
 
-/** Executa um trecho de programa com as variáveis iniciais de env0. */
 function runProgram(body, env0) {
   const env = {}
   Object.keys(env0).forEach((k) => (env[k.toLowerCase()] = env0[k]))
@@ -291,7 +262,6 @@ function runProgram(body, env0) {
   }
 }
 
-/** Roda vários casos de teste. check(out, env) devolve null (ok) ou o problema. */
 function runCases(code, cases, base = {}) {
   return cases.map((c) => {
     const env0 = { ...base, ...c.env }
@@ -302,7 +272,6 @@ function runCases(code, cases, base = {}) {
   })
 }
 
-/* ---------- MISSÃO 1 · repetir a sessão do carrinho ---------- */
 const AGUARDE = /aguarde|processando|adicionando/i
 
 function runReplay(code) {
@@ -341,7 +310,6 @@ function judgeReplay(code) {
   return { rows, problem }
 }
 
-/* ---------- MISSÃO 2 · voz ---------- */
 
 const VOZ_CASES = [
   {
@@ -393,7 +361,6 @@ const VOZ_CASES = [
   },
 ]
 
-/* ---------- MISSÃO 3 · avisos do pedido ---------- */
 
 function chkNotify(out, e) {
   const tela = out.filter((l) => l.startsWith('tela:'))
@@ -412,7 +379,6 @@ const NOTIFY_CASES = [
   { name: 'Marcos · estado "enviado"', env: { audio: false, leitor: true, estado: 'enviado' } },
 ].map((c) => ({ ...c, check: (out, e) => chkNotify(out, e) }))
 
-/* ---------- MISSÃO 4 · oficina visual ---------- */
 const SCREENS = [
   { id: 'p', short: 'Pequeno', name: 'Celular pequeno', w: 320, h: 110, scale: 1 },
   { id: 'm', short: 'Médio', name: 'Celular médio', w: 360, h: 150, scale: 1 },
@@ -450,11 +416,7 @@ function visTests(v) {
   return out
 }
 
-/*@@LOGIC-END@@*/
 
-/* ------------------------------------------------------------------ */
-/*  COLORIZADOR DE CÓDIGO                                              */
-/* ------------------------------------------------------------------ */
 const KW = new Set(['algoritmo', 'var', 'inicio', 'fim', 'leia', 'escreval', 'escreva', 'se', 'entao', 'senao', 'fimse'])
 const LOGIC = new Set(['e', 'ou', 'nao', 'verdadeiro', 'falso'])
 
@@ -484,9 +446,6 @@ function Colored({ text, size = 14, style }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  PEÇAS VISUAIS                                                      */
-/* ------------------------------------------------------------------ */
 function ChunkyButton({ target, ...rest }) {
   return target ? (
     <CoachTarget id={target}>
@@ -753,188 +712,18 @@ function PendingRow({ title }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  ÁUDIO                                                              */
-/*  1) Se existir gravação em assets/voz (VOZES[id]), toca o arquivo.   */
-/*  2) Senão, usa a voz do aparelho, escolhendo a melhor voz pt-BR e    */
-/*     falando frase por frase (soa bem menos robótico).                */
-/* ------------------------------------------------------------------ */
 
-/** Quebra o texto em frases para o ritmo ficar natural. */
-const sentences = (t) => (t.match(/[^.!?…]+[.!?…]*/g) || [t]).map((x) => x.trim()).filter(Boolean)
 
-let voiceCache
-async function bestVoice() {
-  if (voiceCache !== undefined) return voiceCache
-  try {
-    const all = await Speech.getAvailableVoicesAsync()
-    const score = (v) =>
-      (v.quality === 'Enhanced' ? 4 : 0) +
-      (/network|neural|premium|enhanced/i.test(`${v.name} ${v.identifier}`) ? 2 : 0) +
-      (/luciana|francisca|google|natural/i.test(`${v.name} ${v.identifier}`) ? 3 : 0) -
-      (/compact|espeak/i.test(v.identifier || '') ? 2 : 0)
-    const pt = all.filter((v) => /^pt[-_]br/i.test(v.language || '')).sort((a, b) => score(b) - score(a))
-    voiceCache = pt[0] ? pt[0].identifier : null
-  } catch (e) {
-    voiceCache = null
-  }
-  return voiceCache
-}
-
-/** Abaixa a música de fundo enquanto a voz toca. */
-function useDuck(active) {
-  const was = useRef(null)
-  useEffect(() => {
-    if (active && was.current === null) {
-      was.current = music.isMuted()
-      if (!was.current) music.setMuted(true)
-    }
-    if (!active && was.current !== null) {
-      if (was.current === false) music.setMuted(false)
-      was.current = null
-    }
-  }, [active])
-  useEffect(
-    () => () => {
-      if (was.current === false) music.setMuted(false)
-    },
-    []
-  )
-}
-
-function PlayerCard({ playing, onToggle, who, tone, text }) {
-  const wave = useRef(new Animated.Value(0)).current
-  useEffect(() => {
-    if (!playing) {
-      wave.setValue(0)
-      return
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(wave, { toValue: 1, duration: 420, useNativeDriver: true }),
-        Animated.timing(wave, { toValue: 0, duration: 420, useNativeDriver: true }),
-      ])
-    )
-    loop.start()
-    return () => loop.stop()
-  }, [playing])
-
-  const heights = [14, 26, 18, 32, 20, 28, 12, 24]
+function AudioPlayer({ who = 'ÁUDIO', tone = C.blue, text }) {
   return (
-    <View style={{ marginTop: 12, backgroundColor: C.card, borderRadius: 0, borderWidth: 2, borderColor: tone, padding: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable
-          onPress={onToggle}
-          accessibilityRole="button"
-          accessibilityLabel={playing ? `Parar o áudio de ${who}` : `Ouvir o áudio de ${who}`}
-          style={{ width: 52, height: 52, borderRadius: 0, backgroundColor: tone, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.ink , borderBottomWidth: 4, borderBottomColor: C.ink }}
-        >
-          <Ionicons name={playing ? 'stop' : 'play'} size={fs(24)} color={C.white} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: tone, fontWeight: '900', fontSize: fs(10), letterSpacing: 1 }}>
-            {who} · {playing ? 'TOCANDO…' : 'TOQUE PARA OUVIR'}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 34, marginTop: 4 }}>
-            {heights.map((h, i) => (
-              <Animated.View
-                key={i}
-                style={{
-                  width: 5,
-                  height: h,
-                  borderRadius: 0,
-                  backgroundColor: playing ? tone : C.line,
-                  transform: [{ scaleY: wave.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? [1, 0.45] : [0.45, 1] }) }],
-                }}
-              />
-            ))}
-          </View>
-        </View>
-      </View>
+    <View style={{ marginTop: 12, backgroundColor: C.card, borderWidth: 2, borderColor: tone, padding: 12 }}>
+      <Text style={{ color: readableOn(tone, C.card), fontWeight: '900', fontSize: fs(10), letterSpacing: 1 }}>{who} · FALA REGISTRADA</Text>
       <Text style={{ color: C.muted, fontWeight: '900', fontSize: fs(10), letterSpacing: 1, marginTop: 10 }}>TRANSCRIÇÃO COMPLETA</Text>
       <Text style={{ color: C.ink, fontWeight: '600', fontSize: fs(14), lineHeight: fs(21), marginTop: 4 }}>“{text}”</Text>
     </View>
   )
 }
 
-/** Toca o arquivo gravado (expo-audio). */
-function FilePlayer({ source, text, who, tone }) {
-  const player = useAudioPlayer(source)
-  const status = useAudioPlayerStatus(player)
-  const playing = !!status.playing
-  useDuck(playing)
-
-  function toggle() {
-    tap()
-    if (playing) {
-      player.pause()
-      player.seekTo(0)
-    } else {
-      player.seekTo(0)
-      player.play()
-    }
-  }
-  return <PlayerCard playing={playing} onToggle={toggle} who={who} tone={tone} text={text} />
-}
-
-/** Reserva: voz do aparelho, frase por frase. */
-function TtsPlayer({ text, who, tone, rate }) {
-  const [playing, setPlaying] = useState(false)
-  const token = useRef(0)
-  useDuck(playing)
-
-  useEffect(
-    () => () => {
-      token.current++
-      Speech.stop()
-    },
-    []
-  )
-
-  function stop() {
-    token.current++
-    Speech.stop()
-    setPlaying(false)
-  }
-
-  async function play() {
-    const mine = ++token.current
-    setPlaying(true)
-    const voice = await bestVoice()
-    const parts = sentences(text)
-    const next = (i) => {
-      if (token.current !== mine) return
-      if (i >= parts.length) return setPlaying(false)
-      Speech.speak(parts[i], {
-        language: 'pt-BR',
-        voice: voice || undefined,
-        rate,
-        pitch: 1,
-        onDone: () => setTimeout(() => next(i + 1), 450),
-        onError: () => setPlaying(false),
-      })
-    }
-    next(0)
-  }
-
-  function toggle() {
-    tap()
-    if (playing) stop()
-    else play()
-  }
-  return <PlayerCard playing={playing} onToggle={toggle} who={who} tone={tone} text={text} />
-}
-
-/**
- * <AudioPlayer id="julia_1" text="..." who="JÚLIA" tone={C.violetDark} />
- * robo: true = leitor de tela (a voz do aparelho aqui é a realista, então fica assim mesmo).
- */
-function AudioPlayer({ id, text, who = 'ÁUDIO', tone = C.blue, robo = false, rate = 0.88 }) {
-  const file = !robo && id && useAudioPlayer ? VOZES[id] : null
-  return file ? <FilePlayer source={file} text={text} who={who} tone={tone} /> : <TtsPlayer text={text} who={who} tone={tone} rate={robo ? 1.1 : rate} />
-}
-
-/** Perguntas de múltipla escolha usadas como fase de investigação. */
 function Quiz({ items, eyebrow = 'PERGUNTA', onMistake, onDone }) {
   const [i, setI] = useState(0)
   const [msg, setMsg] = useState(null)
@@ -978,10 +767,6 @@ function Quiz({ items, eyebrow = 'PERGUNTA', onMistake, onDone }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  CONSERTO GUIADO · um código, uma lacuna, poucas opções             */
-/* ------------------------------------------------------------------ */
-/** Roda cada caso no mini-interpretador. check(out, env, env0) devolve null (ok) ou o problema. */
 function judge(cases) {
   return (code) => {
     const rows = cases.map((c) => {
@@ -995,11 +780,7 @@ function judge(cases) {
   }
 }
 
-/**
- * <Fix lines={[...'{{}}'...]} options={[...]} run={judge([...])} />
- * Mostra o código com UMA lacuna, o jogador escolhe a peça e testa.
- * Uma opção pode ter várias linhas (separadas por \n).
- */
+
 function Fix({ title = 'regra.abc', lines, options, run, label = 'TESTAR', okText, onMistake, onSolved }) {
   const [pick, setPick] = useState(null)
   const [rows, setRows] = useState([])
@@ -1101,10 +882,6 @@ function Fix({ title = 'regra.abc', lines, options, run, label = 'TESTAR', okTex
 }
 
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 1 — O PEDIDO FANTASMA                                       */
-/*  ver a sessão → diagnóstico (1 pergunta) → escolher a linha certa   */
-/* ------------------------------------------------------------------ */
 const REPLAY = [
   { at: '0,0 s', title: 'Cláudia toca em "Adicionar ao carrinho"', log: 'toque ACEITO', qty: 1, server: 'processando o 1º toque…', screen: 'Nada muda na tela. O botão parece parado.' },
   { at: '0,4 s', title: 'Cláudia toca de novo, porque a tela não respondeu', log: 'toque ACEITO', qty: 2, server: 'ainda processando o 1º toque…', screen: 'Nada muda na tela.' },
@@ -1202,10 +979,6 @@ function Replay({ onMistake, onSolved }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 2 — O MICROFONE CONFUSO                                     */
-/*  4 gravações (áudio) → 2 consertos de resposta                      */
-/* ------------------------------------------------------------------ */
 const VOZ_OPTS = ['Abrir "Meu pedido"', 'Abrir "Produtos"', 'Pedir esclarecimento', 'Pedir confirmação']
 const VOZ_QUIZ = [
   {
@@ -1258,7 +1031,7 @@ function Voz({ onMistake, onSolved }) {
       <Text style={s.eyebrow}>LABORATÓRIO DE VOZ</Text>
       {phase === 'lab' && (
         <>
-          <Text style={{ color: C.muted, fontWeight: '700', fontSize: fs(12), marginTop: 4 }}>Ouça cada gravação e escolha o que o sistema deve fazer.</Text>
+          <Text style={{ color: C.muted, fontWeight: '700', fontSize: fs(12), marginTop: 4 }}>Leia cada transcrição e escolha o que o sistema deve fazer.</Text>
           <Quiz items={VOZ_QUIZ} eyebrow="GRAVAÇÃO" onMistake={onMistake} onDone={() => setPhase('fix')} />
         </>
       )}
@@ -1287,10 +1060,6 @@ function Voz({ onMistake, onSolved }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 3 — O PEDIDO FOI CONFIRMADO, MAS NINGUÉM SABE               */
-/*  3 perguntas → 1 conserto (a fala do leitor de tela)                */
-/* ------------------------------------------------------------------ */
 const AV_QUIZ = [
   {
     ctxTitle: 'ESTADO: RECEBIDO · BEATRIZ (SURDA)',
@@ -1359,10 +1128,6 @@ function Avisos({ onMistake, onSolved }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 4 — A PROMOÇÃO QUE QUEBRA A TELA                            */
-/*  3 escolhas com o celular mudando na hora                           */
-/* ------------------------------------------------------------------ */
 function PhonePreview({ v, sc }) {
   const k = 0.8
   const ts = v.t * sc.scale
@@ -1473,10 +1238,6 @@ function Oficina({ onMistake, onSolved }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 5 — A INAUGURAÇÃO ESTÁ NAS SUAS MÃOS                        */
-/*  escolher 4 relatos → escolher o conserto de cada um → liberar      */
-/* ------------------------------------------------------------------ */
 const REPORTS = [
   { id: 't1', who: 'claudia', name: 'Cláudia', text: 'Toquei duas vezes porque travou e ganhei dois fones.', ess: true },
   { id: 't2', who: 'julia', name: 'Júlia', text: 'Disse "cancelar" sem querer e o pedido foi embora.', ess: true },
@@ -1673,9 +1434,6 @@ function Final({ onMistake, onSolved }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  EPÍLOGO — A LOJA DO TONHO COMO ELA FICOU + DIÁLOGO FINAL           */
-/* ------------------------------------------------------------------ */
 const PINS = [
   {
     k: 'carrinho',
@@ -1817,7 +1575,7 @@ function Epilogo({ vis, onDone, insets }) {
             </View>
             )}
             <Text style={s.headerTitle}>A loja do Tonho, como ela ficou</Text>
-            <Text style={{ color: C.codeIcon, fontWeight: '700', fontSize: fs(12), marginTop: 6 }}>Toque nas quatro mudanças para ouvir quem testou.</Text>
+            <Text style={{ color: C.codeIcon, fontWeight: '700', fontSize: fs(12), marginTop: 6 }}>Toque nas quatro mudanças para ver quem testou.</Text>
           </View>
         </Pop>
         <Pop delay={120} style={{ marginTop: 16 }}>
@@ -1850,7 +1608,7 @@ function Epilogo({ vis, onDone, insets }) {
         <Text style={[s.eyebrow, { marginTop: 8, marginBottom: 12 }]}>MENSAGEM DE VOZ · DEPOIS DA INAUGURAÇÃO</Text>
         <Pop>
           <Bubble who="catia" label="CÁTIA · DEV SÊNIOR" tone={C.violet}>
-            <Say>Gravei um áudio para você. Dá play para ouvir, e a transcrição completa está logo abaixo.</Say>
+            <Say>Gravei uma mensagem de voz para você. A transcrição completa está logo abaixo.</Say>
           </Bubble>
         </Pop>
         <Pop delay={150}>
@@ -1860,7 +1618,7 @@ function Epilogo({ vis, onDone, insets }) {
           <Ionicons name="trending-up" size={fs(18)} color={C.violet} />
           <Text style={{ flex: 1, color: C.inkSoft, lineHeight: fs(20), fontSize: fs(13), fontWeight: '600' }}>Novo nível: você passa a assumir tickets inteiros, como dev pleno.</Text>
         </View>
-        <ChunkyButton label="VER A MORAL DA HISTÓRIA" icon="sparkles" onPress={() => { tap(); Speech.stop(); onDone() }} style={{ marginTop: 18 }} />
+        <ChunkyButton label="VER A MORAL DA HISTÓRIA" icon="sparkles" onPress={() => { tap(); onDone() }} style={{ marginTop: 18 }} />
       </ScrollView>
     )
   }
@@ -1886,9 +1644,6 @@ function Epilogo({ vis, onDone, insets }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  ROTEIRO DA FASE                                                    */
-/* ------------------------------------------------------------------ */
 
 const MISSIONS = [
   {
@@ -1943,12 +1698,12 @@ const MISSIONS = [
   },
   {
     kind: 'voz',
-    task: 'Ouça duas gravações, descubra quando o sistema entendeu errado e corrija uma resposta.',
+    task: 'Leia as transcrições de duas gravações, descubra quando o sistema entendeu errado e corrija uma resposta.',
     coach: [
       {
         target: 'main',
-        title: 'Ouça antes de sair respondendo',
-        text: 'Toque em ▶ para ouvir a gravação. A transcrição está logo abaixo. Sim, desta vez é o microfone que precisa prestar atenção.'
+        title: 'Leia antes de sair respondendo',
+        text: 'A transcrição da gravação está logo abaixo. Leia com calma antes de escolher: desta vez é a fala que precisa prestar atenção.'
       },
       {
         target: 'pieces',
@@ -1974,7 +1729,7 @@ const MISSIONS = [
       }
     ],
     goals: [
-      { icon: 'mic', label: 'Ouvir', color: C.violet, bg: C.violetSoft },
+      { icon: 'mic', label: 'Ler a fala', color: C.violet, bg: C.violetSoft },
       { icon: 'help-circle', label: 'Perguntar\nse houver dúvida', color: C.orange, bg: C.orangeSoft },
       { icon: 'tablet-portrait', label: 'Botão\nna tela', color: C.blue, bg: C.blueSoft }
     ],
@@ -2158,19 +1913,15 @@ const MISSIONS = [
 ];
 
 
-/* ------------------------------------------------------------------ */
-/*  TELA PRINCIPAL                                                     */
-/* ------------------------------------------------------------------ */
 export default function Fase4({ onClose, onFinish }) {
   const insets = useSafeAreaInsets()
   applyTheme(useTheme())
 
-  // música de fundo da fase
   useEffect(() => {
     bgm.start()
     return () => bgm.stop()
   }, [])
-  const [stage, setStage] = useState('intro') // intro | play | epilogo | result
+  const [stage, setStage] = useState('intro')
   const [idx, setIdx] = useState(0)
   const [mistakes, setMistakes] = useState(0)
   const [solved, setSolved] = useState(false)
@@ -2186,8 +1937,6 @@ export default function Fase4({ onClose, onFinish }) {
   const playing = stage === 'play'
   const allDone = stage === 'epilogo' || stage === 'result'
 
-  // Conclusão garantida: o app é avisado mesmo se a pessoa sair pelo X, pelo voltar do
-  // aparelho ou no epílogo. Antes só o botão final da tela de resultado registrava a fase.
   const reported = useRef(false)
   const latest = useRef({})
   latest.current = { done: allDone, mistakes, stars, onFinish }
@@ -2246,7 +1995,7 @@ export default function Fase4({ onClose, onFinish }) {
   function start() {
     tap()
     setStage('play')
-    bgm.start() // mantém a música tocando durante a partida
+    bgm.start()
     music.start()
   }
 
@@ -2469,9 +2218,6 @@ function Result({ stars, mistakes, onDone, insets }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  ESTILOS                                                            */
-/* ------------------------------------------------------------------ */
 const makeStyles = () => StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, gap: 8 },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -2492,7 +2238,6 @@ const makeStyles = () => StyleSheet.create({
   feedback: { paddingHorizontal: 16, paddingTop: 14, backgroundColor: C.successSoft, borderTopWidth: 2, borderTopColor: C.successLine },
 })
 
-// Estilos refeitos quando o tema muda (tamanho do texto, alto contraste, escuro...).
 let s = makeStyles()
 const styleCache = new WeakMap()
 function applyTheme(t) {

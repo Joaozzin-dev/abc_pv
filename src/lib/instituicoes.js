@@ -1,15 +1,4 @@
-/**
- * Busca de instituições de QUALQUER tipo: escolas (fundamental/médio), técnicas,
- * cursinhos, institutos federais e universidades.
- *
- * 1) lista local (instantânea, funciona offline) com instituições conhecidas;
- * 2) OpenStreetMap via Photon (photon.komoot.io): escolas/faculdades de todo o Brasil,
- *    com cidade e estado para diferenciar "Escola Estadual X" de cidades diferentes;
- * 3) o campo continua aceitando texto livre, então escola fora da base nunca bloqueia o cadastro.
- *
- * Para incluir uma escola que falta: adicione uma linha em LOCAL, no formato
- * 'Nome da escola (Cidade, Estado)'.
- */
+
 const strip = (s) =>
   String(s || '')
     .normalize('NFD')
@@ -18,10 +7,8 @@ const strip = (s) =>
     .trim()
 
 const LOCAL = [
-  /* ---------------- Escolas específicas ---------------- */
   'Colégio Estadual de Tempo Integral Ruy Barbosa (Canápolis, Bahia)',
 
-  /* ---------------- Ensino médio / técnico (redes conhecidas) ---------------- */
   'Colégio Pedro II (RJ)',
   'Colégio Militar de Brasília (CMB)',
   'Colégio Militar do Rio de Janeiro',
@@ -89,7 +76,6 @@ const LOCAL = [
   'EJA - Educação de Jovens e Adultos',
   'Ensino médio em casa (homeschooling)',
 
-  /* ---------------- Institutos federais (todos) ---------------- */
   'Instituto Federal do Acre (IFAC)',
   'Instituto Federal de Alagoas (IFAL)',
   'Instituto Federal do Amapá (IFAP)',
@@ -133,7 +119,6 @@ const LOCAL = [
   'CEFET/RJ',
   'Universidade Tecnológica Federal do Paraná (UTFPR)',
 
-  /* ---------------- Universidades federais ---------------- */
   'Universidade de Brasília (UnB)',
   'Universidade Federal do Acre (UFAC)',
   'Universidade Federal de Alagoas (UFAL)',
@@ -205,7 +190,6 @@ const LOCAL = [
   'Universidade Federal do Sul da Bahia (UFSB)',
   'Universidade Tecnológica Federal do Paraná (UTFPR)',
 
-  /* ---------------- Universidades estaduais ---------------- */
   'Universidade de São Paulo (USP)',
   'Universidade Estadual de Campinas (Unicamp)',
   'Universidade Estadual Paulista (UNESP)',
@@ -245,7 +229,6 @@ const LOCAL = [
   'Universidade Estadual do Tocantins (UNITINS)',
   'Universidade Federal do Tocantins (UFT)',
 
-  /* ---------------- Universidades privadas e confessionais ---------------- */
   'Universidade Católica de Brasília (UCB)',
   'Centro Universitário de Brasília (CEUB)',
   'Centro Universitário IESB (DF)',
@@ -304,9 +287,7 @@ const LOCAL = [
   'Centro Universitário Leonardo da Vinci (UNIASSELVI)',
 ]
 
-/* ---------------- Busca local ---------------- */
 
-/** Todas as palavras digitadas precisam aparecer no nome (em qualquer ordem). */
 function matches(name, tokens) {
   const n = strip(name)
   return tokens.every((t) => n.includes(t))
@@ -324,7 +305,6 @@ export function searchLocalInstitutions(q, n = 6) {
   }).slice(0, n)
 }
 
-/* ---------------- Busca online (OpenStreetMap / Photon) ---------------- */
 
 const BRAZIL_BBOX = '-74.0,-33.8,-34.7,5.3'
 const cache = new Map()
@@ -352,7 +332,6 @@ async function searchRemote(q) {
   }
 }
 
-/** Lista de nomes (strings) que combinam com a busca. */
 export async function searchInstitutions(q) {
   const query = String(q || '').trim()
   if (query.length < 2) return []
@@ -364,7 +343,6 @@ export async function searchInstitutions(q) {
   try {
     remote = await searchRemote(query)
   } catch (_) {
-    // offline / limite de uso: segue só com a lista local
   }
   const seen = new Set()
   const out = [...local, ...remote]
@@ -375,6 +353,6 @@ export async function searchInstitutions(q) {
       return true
     })
     .slice(0, 8)
-  if (remote.length) cache.set(key, out) // não guarda resultado de falha
+  if (remote.length) cache.set(key, out)
   return out
 }

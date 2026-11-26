@@ -1,17 +1,15 @@
 import { CHAPTER_COLORS, AVATAR_COLORS } from './colors'
 
-/**
- * Regras de desbloqueio + metadados visuais das fases (ícones intuitivos).
- */
+
 
 export const CHAPTERS = [
   {
     id: 'fase1',
     num: 1,
-    title: 'Primeiros passos',
-    subtitle: 'Organizar, ler e escrever o primeiro programa',
-    short: 'Linguagem',
-    tags: ['algoritmo', 'inicio/fim', 'leia × escreval'],
+    title: 'Primeiros programas',
+    subtitle: 'Estrutura do programa · percurso adaptativo (Fase 1)',
+    short: 'Estrutura',
+    tags: ['algoritmo', 'inicio/fim', 'estrutura'],
     icon: 'code-slash',
     color: CHAPTER_COLORS.fase1.color,
     soft: CHAPTER_COLORS.fase1.soft,
@@ -67,7 +65,6 @@ export const VALE = [
 
 ]
 
-/** Avatares disponíveis no perfil (ícones Ionicons). */
 export const AVATARS = [
   { id: 'dev', icon: 'laptop-outline', label: 'Dev', color: AVATAR_COLORS.dev },
   { id: 'tonho', icon: 'storefront-outline', label: 'Tonho', color: AVATAR_COLORS.tonho },
@@ -86,11 +83,7 @@ export function isChapterUnlocked(chapterId, progress = {}) {
   return !!progress[order[idx - 1]]?.done
 }
 
-/**
- * Vale liberado quando a fase exigida está concluída.
- * - vale1 e vale2: requires 'fase4' → progress.fase4.done
- * (antes vale2 pedia trilhaC, que não existe no app → sempre cadeado)
- */
+
 export function isValeUnlocked(valeId, progress = {}) {
   const v = VALE.find((x) => x.id === valeId)
   if (!v) return false
@@ -98,7 +91,6 @@ export function isValeUnlocked(valeId, progress = {}) {
   if (v.requires === 'fase3') return !!progress.fase3?.done
   if (v.requires === 'fase2') return !!progress.fase2?.done
   if (v.requires === 'fase1') return !!progress.fase1?.done
-  // legado: se ainda existir requires antigo, não trava o jogo
   if (v.requires === 'trilhaC') return !!progress.fase4?.done
   return !!progress.fase4?.done
 }

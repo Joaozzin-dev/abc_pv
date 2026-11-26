@@ -16,15 +16,12 @@ import { CHARACTERS, useTheme } from './ProfileScreen'
 const TILE = C.tile 
 const STAGE = { fundamental: 'Ensino fundamental', medio: 'Ensino médio', tecnico: 'Ensino técnico', superior: 'Ensino superior' }
 
-// Janela (em horas) mostrada na lista "Ativos agora". Mantenha igual a ACTIVE_WINDOW_MS em lib/social.
 const ACTIVE_HOURS = 24
 
-// Troque por 'Silkscreen_700Bold' (ou outra fonte pixel) depois de carregar a fonte. Com undefined usa a fonte padrão.
 const PIXEL_FONT = undefined
 const DISPLAY = PIXEL_FONT ? { fontFamily: PIXEL_FONT } : null
 
 
-/* ------------------------------ utilidades ------------------------------ */
 function fmtTime(ms) {
   if (!ms) return '—'
   const s = ms / 1000
@@ -43,7 +40,6 @@ function presence(seenMs, now = Date.now()) {
   return { online: false, label: `Ativo ${ago(seenMs, now)}`, color: C.orange, ink: C.orangeDark }
 }
 
-/** "Agora" que se atualiza sozinho a cada `step` ms, só com o app aberto. */
 function useNow(step = 30000) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
@@ -63,7 +59,6 @@ function titleOf(id) {
   if (it) return it.short || it.title
   return id === 'vale1' ? 'Plantão noturno' : id === 'vale2' ? 'Código sem rede' : id
 }
-// sem avatarId = personagem padrão, o mesmo que o Perfil mostra para a própria pessoa
 const charOf = (avatarId) => CHARACTERS?.find?.((c) => String(c.id) === String(avatarId)) || CHARACTERS?.[0]
 const tintOf = (avatarId) => charOf(avatarId)?.bg || C.blueSoft
 
@@ -89,12 +84,9 @@ function describe(p) {
   }
 }
 
-/* =====================================================================
- *  PIXEL ART
- * ===================================================================== */
-const PX = 4 // tamanho de "1 pixel" da interface
 
-// Retângulo com cantos "mordidos" (degrau de 1 pixel), feito com duas Views em cruz.
+const PX = 4
+
 function Shape({ color, inset = 0, top = 0, px = PX }) {
   const a = { position: 'absolute', backgroundColor: color }
   return (
@@ -105,7 +97,6 @@ function Shape({ color, inset = 0, top = 0, px = PX }) {
   )
 }
 
-// Caixa pixelada: sombra dura embaixo + borda + preenchimento. Afunda quando `pressed`.
 function PixelBox({ fill, edge, shadow, style, pad = PX * 2, children, pressed }) {
   return (
     <View style={[{ paddingBottom: PX }, style]}>
@@ -119,7 +110,6 @@ function PixelBox({ fill, edge, shadow, style, pad = PX * 2, children, pressed }
   )
 }
 
-// Cartão tocável: a caixa pixelada afunda ao tocar.
 function PressCard({ onPress, label, style, children, fill = C.card, edge = C.line, shadow = C.line, pad = 14 }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={style}>
@@ -132,7 +122,6 @@ function PressCard({ onPress, label, style, children, fill = C.card, edge = C.li
   )
 }
 
-// Desenhos em grade 7x7 (um quadradinho por "X").
 const GLYPHS = {
   star: ['...X...', '..XXX..', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'],
   bolt: ['....XX.', '...XX..', '..XX...', '.XXXXX.', '...XX..', '..XX...', '.XX....'],
@@ -152,7 +141,6 @@ function PixelGlyph({ name, color, u = 5 }) {
   )
 }
 
-// Faixa quadriculada (o "chão" de banners, cartões e painéis).
 function Checker({ tint, n = 24, h = 8 }) {
   return (
     <View style={{ flexDirection: 'row', height: h }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -165,7 +153,6 @@ function Checker({ tint, n = 24, h = 8 }) {
   )
 }
 
-/** Botão pixelado: afunda ao tocar. `fs` e `touch` vêm do tema (tamanho do texto e área de toque). */
 function Btn({ label, onPress, color = C.blue, dark = C.blueDark, ink = C.white, busy, small, glyph, glyphColor, a11y, fs = (n) => n, touch = 40, style }) {
   return (
     <Pressable
@@ -195,7 +182,6 @@ function Btn({ label, onPress, color = C.blue, dark = C.blueDark, ink = C.white,
 }
 
 
-// Caixa do ícone da conquista (com o desenho em pixels dentro).
 function GlyphBox({ d, w = 60, h = 56, u = 5 }) {
   return (
     <PixelBox fill={d.bg} edge={d.color} pad={0}>
@@ -206,9 +192,7 @@ function GlyphBox({ d, w = 60, h = 56, u = 5 }) {
   )
 }
 
-/* ------------------------------ peças visuais ------------------------------ */
 
-// Avatar quadrado com contorno em degrau (a imagem fica dentro da moldura).
 function Avatar({ name, avatarId, size = 44, bg, style }) {
   const ch = charOf(avatarId)
   const px = size < 50 ? 2 : size < 100 ? 3 : 5
@@ -228,7 +212,6 @@ function Avatar({ name, avatarId, size = 44, bg, style }) {
   )
 }
 
-/** Pisca em saltos secos (0 ms de transição). Parado se "reduzir animações". */
 function useBlink(reduce, wait, off, low = 0.25) {
   const v = useRef(new Animated.Value(1)).current
   useEffect(() => {
@@ -247,7 +230,6 @@ function useBlink(reduce, wait, off, low = 0.25) {
   return v
 }
 
-/** Quadradinho de presença: pisca em saltos secos quando online. */
 function PresenceDot({ online, color, reduce, size = 10 }) {
   const blink = useBlink(reduce || !online, 700, 450, 0.3)
   const box = size * 1.8
@@ -258,7 +240,6 @@ function PresenceDot({ online, color, reduce, size = 10 }) {
   )
 }
 
-/** Logo da instituição (favicon oficial) ou ícone do tipo, se não houver/falhar. */
 function InstBadge({ name, size = 22 }) {
   const info = institutionInfo(name)
   const [failed, setFailed] = useState(false)
@@ -274,7 +255,6 @@ function InstBadge({ name, size = 22 }) {
   )
 }
 
-/** Barra de resultado da conquista: caixa pixelada com brilho no topo (e estrelas quando há). */
 function Bar({ fill, ink, text, stars }) {
   return (
     <PixelBox fill={fill} edge={ink} pad={0} style={{ marginTop: 10 }}>
@@ -293,7 +273,6 @@ function Bar({ fill, ink, text, stars }) {
   )
 }
 
-/** Pulso suave dos esqueletos (parado se "reduzir animações"). */
 function usePulse(reduce) {
   const a = useRef(new Animated.Value(reduce ? 0.7 : 0.45)).current
   useEffect(() => {
@@ -369,8 +348,6 @@ function Notice({ icon, title, text, action, onAction, tone = 'neutral', busy })
   )
 }
 
-/* ------------------------------ ativos agora ------------------------------ */
-// Cartão colecionável: faixa na cor do personagem, avatar no centro, selo de presença no canto.
 const OnlineCard = memo(function OnlineCard({ p, onOpen, now }) {
   const pr = presence(p.seenMs, now)
   const info = institutionInfo(p.institution)
@@ -417,8 +394,6 @@ const OnlineCard = memo(function OnlineCard({ p, onOpen, now }) {
   )
 })
 
-/* ------------------------------ conquista ------------------------------ */
-// Lombada colorida à esquerda diz o tipo da conquista antes de ler qualquer texto.
 const PostCard = memo(function PostCard({ p, onOpen, now }) {
   const d = describe(p)
   const info = institutionInfo(p.institution)
@@ -453,7 +428,6 @@ const PostCard = memo(function PostCard({ p, onOpen, now }) {
   )
 })
 
-/* ------------------------------ perfil ------------------------------ */
 function StatCard({ icon, glyph, color, v, k, sub, dim }) {
   return (
     <PixelBox fill={C.card} edge={C.line} shadow={C.line} pad={PX} style={{ flex: 1 }}>
@@ -472,7 +446,6 @@ function StatCard({ icon, glyph, color, v, k, sub, dim }) {
   )
 }
 
-// Ups recebidos + botão para dar up (só em perfil de outra pessoa).
 function UpBar({ count, mine, busy, canUp, onToggle }) {
   const t = useTheme()
   return (
@@ -500,7 +473,7 @@ function UpBar({ count, mine, busy, canUp, onToggle }) {
 
 function ProfileModal({ uid, posts, onClose, reduce }) {
   const insets = useSafeAreaInsets()
-  const { profile, loading } = usePublicProfile(uid) // direto do Firebase
+  const { profile, loading } = usePublicProfile(uid)
   const ups = useUps(uid)
   const now = useNow()
   const mine = posts.filter((p) => p.uid === uid).slice(0, 6)
@@ -623,14 +596,12 @@ function ProfileModal({ uid, posts, onClose, reduce }) {
   )
 }
 
-/* ------------------------------ tela ------------------------------ */
 export default function FeedView() {
   const insets = useSafeAreaInsets()
   const t = useTheme()
   const account = useStore((st) => st.account)
   const { posts, active: activeRaw, loading, loadingMore, hasMore, error, reload, loadMore } = useFeed()
   const now = useNow()
-  // Ativos das últimas ACTIVE_HOURS h, os mais recentes primeiro (online agora vêm na frente).
   const active = useMemo(
     () => (activeRaw || []).filter((p) => now - p.seenMs < ACTIVE_HOURS * 3600000).sort((a, b) => b.seenMs - a.seenMs),
     [activeRaw, now]
@@ -639,7 +610,6 @@ export default function FeedView() {
   const [busy, setBusy] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
-  // 14 anos ou mais pode ter perfil visível (menos de 14 e contas antigas under12/12to17 ficam sempre privadas)
   const adult = ['14to17', '18plus'].includes(account?.ageBand)
   const visible = canPublish(account)
   const firstLoad = loading && posts.length === 0 && active.length === 0
@@ -652,7 +622,6 @@ export default function FeedView() {
   }, [])
   const closeProfile = useCallback(() => setOpen(null), [])
 
-  // sobe o que você acabou de jogar para o Firebase e só então relê (tudo aqui vem do servidor)
   useEffect(() => {
     flushCloudSync().catch(() => {}).finally(() => reload())
   }, [reload])
@@ -788,10 +757,9 @@ const s = StyleSheet.create({
   h2: { color: C.ink, fontWeight: '900', fontSize: 24 },
   hint: { color: C.muted, fontWeight: '800', fontSize: 13 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12, marginTop: 4 },
-  sq: { width: 10, height: 10, backgroundColor: C.violet }, // quadradinho antes de cada título
+  sq: { width: 10, height: 10, backgroundColor: C.violet },
   btnText: { fontWeight: '900', letterSpacing: 0.8 },
 
-  /* ups */
   upRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, marginTop: 4 },
   upCount: { color: C.ink, fontWeight: '900', fontSize: 28 },
   upLabel: { color: C.muted, fontWeight: '700', fontSize: 13 },
@@ -805,7 +773,6 @@ const s = StyleSheet.create({
   staleAction: { color: C.orangeDark, fontWeight: '900', fontSize: 12, letterSpacing: 0.6 },
   end: { color: C.muted, fontWeight: '700', fontSize: 13, textAlign: 'center', marginVertical: 18 },
 
-  /* ativos */
   pill: { position: 'absolute', top: 8, left: 8, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderWidth: 2, borderColor: C.ink, paddingHorizontal: 6, height: 22, maxWidth: 110 },
   pillText: { fontWeight: '900', fontSize: 11 },
   onName: { color: C.ink, fontWeight: '900', fontSize: 17, maxWidth: '100%' },
@@ -817,7 +784,6 @@ const s = StyleSheet.create({
   statText: { color: C.ink, fontWeight: '900', fontSize: 14 },
   presLabel: { fontWeight: '800', fontSize: 13, marginTop: 8, marginBottom: 12 },
 
-  /* conquista */
   postHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   who: { color: C.ink, fontWeight: '900', fontSize: 16 },
   handle: { color: C.muted, fontWeight: '700', fontSize: 13, flexShrink: 1 },
@@ -829,13 +795,11 @@ const s = StyleSheet.create({
   barShine: { position: 'absolute', top: 0, left: PX, right: PX, height: 4, backgroundColor: 'rgba(255,255,255,0.35)' },
   barText: { fontWeight: '900', fontSize: 14 },
 
-  /* vazio / erro */
   empty: { color: C.muted, fontWeight: '600', fontSize: 15, textAlign: 'center', lineHeight: 22 },
   emptyBox: { alignItems: 'center', gap: 8, paddingVertical: 8 },
   emptyIcon: { width: 60, height: 60, borderRadius: 4, backgroundColor: C.bgDeep, alignItems: 'center', justifyContent: 'center' },
   emptyTitle: { color: C.ink, fontWeight: '900', fontSize: 18 },
 
-  /* perfil */
   modal: { flex: 1, backgroundColor: C.card },
   close: { position: 'absolute', right: 14 },
   pHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20, paddingTop: 24 },

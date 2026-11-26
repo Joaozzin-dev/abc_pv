@@ -1,15 +1,4 @@
-/**
- * Camada de tema para TODAS as telas (fases, Jornada, Ranking...), sem reescrever os estilos.
- *
- * As telas continuam com as cores "claras" originais; estes componentes trocam as cores no
- * momento de desenhar, usando o tema escolhido no Perfil (useTheme):
- *   - modo escuro / alto contraste / paletas   → cores de fundo, borda e texto
- *   - tamanho da fonte                          → fontSize e lineHeight
- *   - alvo de toque maior                       → minHeight dos botões
- *   - bordas mais grossas                       → borderWidth
- * Uso: troque `View, Text, TextInput, Pressable, ScrollView, Ionicons` pelos daqui.
- * O Root chama setCurrentTheme(t) a cada render e remonta a tela quando o tema muda.
- */
+
 import React, { createContext, forwardRef, useContext } from 'react'
 import {
   View as RNView,
@@ -21,6 +10,7 @@ import {
 } from 'react-native'
 import { Ionicons as RNIonicons } from '@expo/vector-icons'
 import { C, REMAP_FILL, REMAP_TEXT, textKeyFor } from './colors'
+import { withHaptics } from './Press'
 
 let current = null
 export const setCurrentTheme = (t) => {
@@ -33,9 +23,6 @@ export function themeSignature(t) {
   return [t.dark ? 1 : 0, t.bw, t.touch, typeof t.fs === 'function' ? t.fs(100) : 100, t.reduce ? 1 : 0, c.bg, c.card, c.ink, c.primary, c.success].join('|')
 }
 
-/* ---------- cores ---------- */
-// Todas as cores vêm de lib/colors.js. As telas escrevem valores de `C` (tema claro); aqui cada
-// valor é trocado pelo token equivalente do tema ativo (REMAP_FILL / REMAP_TEXT).
 const BG_KEYS = new Set([
   'backgroundColor', 'borderColor', 'borderTopColor', 'borderBottomColor',
   'borderLeftColor', 'borderRightColor', 'borderStartColor', 'borderEndColor',
@@ -108,7 +95,6 @@ function remap(style, d, { isText, isPress, nested }) {
   return out
 }
 
-/* ---------- componentes ---------- */
 export const View = forwardRef(function View({ style, ...p }, ref) {
   return <RNView ref={ref} {...p} style={remap(style, derive(current), {})} />
 })
@@ -138,7 +124,7 @@ export const TextInput = forwardRef(function TextInput({ style, ...p }, ref) {
 export const Pressable = forwardRef(function Pressable({ style, ...p }, ref) {
   const d = derive(current)
   const fn = typeof style === 'function'
-  return <RNPressable ref={ref} {...p} style={fn ? (st) => remap(style(st), d, { isPress: true }) : remap(style, d, { isPress: true })} />
+  return <RNPressable ref={ref} {...p} {...withHaptics(p)} style={fn ? (st) => remap(style(st), d, { isPress: true }) : remap(style, d, { isPress: true })} />
 })
 
 export const ScrollView = forwardRef(function ScrollView({ style, contentContainerStyle, ...p }, ref) {

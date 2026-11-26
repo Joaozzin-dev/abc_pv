@@ -1,10 +1,10 @@
-/**
- * "Reduzir movimento" do Perfil valendo para o app inteiro: com a opção ligada, animações
- * viram instantâneas e loops (pulinho do mascote etc.) ficam parados.
- */
+
 import { Animated } from 'react-native'
 
 const orig = { timing: Animated.timing, spring: Animated.spring, loop: Animated.loop }
+
+
+export const progressTiming = (value, cfg) => orig.timing(value, cfg)
 let on = false
 
 export function setReduceMotion(value) {

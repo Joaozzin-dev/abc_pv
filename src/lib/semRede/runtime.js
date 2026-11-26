@@ -1,8 +1,6 @@
 import jsep from 'jsep'
 
-/** Bounded educational interpreter. No eval, Function, native compiler or host IO.
- * Supported subset is documented; unsupported constructs fail explicitly.
- */
+
 export class ProgramError extends Error {}
 const fail = message => { throw new ProgramError(message) }
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
@@ -102,7 +100,6 @@ function parse(code) {
       if (kind === 'if' && /^else\b/.test(code.slice(i))) { i += 4; alternate = body() }
       return { kind, condition, children, alternate }
     }
-    // Small C functions and main; deliberately reject pointers/structs/preprocessor.
     const func = /^(?:int|float|double|void)\s+(\w+)\s*\(([^)]*)\)\s*\{/.exec(code.slice(i))
     if (func) { i += func[0].length; return {kind:'function',name:func[1],params:func[2],children:block(true)} }
     if (code[i] === '{') { i++; return { kind:'block', children:block(true) } }
@@ -158,7 +155,6 @@ export function runProgram(source, { language = 'abc', inputs = [], maxSteps = 1
         if (!Number.isInteger(count) || count > 1000) fail('Array muito grande ou tamanho inválido.')
         if (type === 'char' && typeof v === 'string') {
           if (v.length >= count) fail('String não cabe com o terminador nulo.')
-          // Keep strings as strings in this didactic subset, not raw memory buffers.
         } else {
           v = initializer ? v : Array(count).fill(0)
           if (!Array.isArray(v) || v.length > count) fail('Inicializador de array inválido.')
@@ -188,7 +184,6 @@ export function runProgram(source, { language = 'abc', inputs = [], maxSteps = 1
     if (assignment) { const [,target,op,rhs] = assignment; assign(target,op === '=' ? value(rhs,scope) : value(`${target} ${op[0]} (${rhs})`,scope),scope); return }
     value(text,scope)
   }
-  // Evaluate printf argument ASTs through a temporary zero-argument interpreted call.
   function expressionFromNode(node, scope) {
     function render(n) {
       if (n.type === 'Literal') return JSON.stringify(n.value)

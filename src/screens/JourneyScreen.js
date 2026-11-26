@@ -1,21 +1,11 @@
-/**
- * Jornada — trilha amigável para ensino médio, em pixel art.
- * Caminho em S + Duo pulando (com sombra pixelada) + revisão didática no Duo.
- *
- * Detalhes: céu de estrelas piscando, seta quicando na missão atual, trilha que "marcha" até a próxima fase,
- * brilho nas fases concluídas, Duo que muda de fala e placar que conta os pontos ao abrir.
- * Visual: caixas com cantos em degrau e sombra dura, nós quadrados que afundam ao toque,
- * estrelas e trilha em pixels, barra de progresso em blocos que enche ao abrir a tela.
- *
- * Tema: todas as cores vêm de useTheme() (claro, escuro e alto contraste), igual ao Perfil.
- * Por isso a tela usa View/Text/Pressable do react-native e não o themedRN, para não
- * ter duas camadas mexendo nas mesmas cores.
- */
+
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { StyleSheet, Image, Animated, Easing, Dimensions, Modal, View, Text, Pressable, ScrollView } from 'react-native'
+import { StyleSheet, Animated, Dimensions, Modal, View, Text, ScrollView } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useStore } from '../store/useStore'
+import { readableOn } from '../lib/contrast'
 import {
   CHAPTERS,
   VALE,
@@ -38,10 +28,8 @@ import {
   logReviewCloud,
 } from '../fases/learningMemory'
 
-const DUO = require('../assets/duo.png')
 const { width: W } = Dimensions.get('window')
 
-/** Paleta da tela a partir do tema atual (tudo vem de lib/colors.js). */
 function makePalette(t) {
   const c = t.c
   return {
@@ -72,7 +60,7 @@ function makePalette(t) {
     lockCard: c.lockCard,
     trail: c.lockEdge,
     overlay: c.scrim,
-    faceInk: C.codeEdge, // ícone/texto sobre cores vivas (nó atual): escuro nos três temas
+    faceInk: C.codeEdge,
   }
 }
 
@@ -88,12 +76,9 @@ function shiftFor(side) {
   return 0
 }
 
-/* =====================================================================
- *  PIXEL ART
- * ===================================================================== */
-const PX = 4 // tamanho de "1 pixel" da interface
 
-// Retângulo com cantos "mordidos" (degrau de 1 pixel), feito com duas Views em cruz.
+const PX = 4
+
 function Shape({ color, inset = 0, top = 0 }) {
   const a = { position: 'absolute', backgroundColor: color }
   return (
@@ -104,7 +89,6 @@ function Shape({ color, inset = 0, top = 0 }) {
   )
 }
 
-// Caixa pixelada: sombra dura embaixo + borda + preenchimento.
 function PixelBox({ fill, edge, shadow, style, pad = PX * 2, children, pressed }) {
   return (
     <View style={[{ paddingBottom: PX }, style]}>
@@ -118,7 +102,6 @@ function PixelBox({ fill, edge, shadow, style, pad = PX * 2, children, pressed }
   )
 }
 
-// Botão pixelado: afunda ao tocar.
 function PixelBtn({ label, icon, onPress, fill, edge, shadow, ink, size = 15, minHeight = 44, style, accessibilityLabel, disabled }) {
   return (
     <Pressable
@@ -140,19 +123,6 @@ function PixelBtn({ label, icon, onPress, fill, edge, shadow, ink, size = 15, mi
   )
 }
 
-// Sombra pixelada no chão (elipse em degraus). scale/opacity podem ser números ou Animated.
-function PixelShadow({ width, scale = 1, opacity = 0.3 }) {
-  const rows = [0.3, 0.55, 0.7, 0.55, 0.3]
-  return (
-    <Animated.View style={{ alignItems: 'center', opacity, transform: [{ scaleX: scale }] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {rows.map((w, i) => (
-        <View key={i} style={{ width: Math.round((w * width) / 2) * 2, height: 3, backgroundColor: '#000' }} />
-      ))}
-    </Animated.View>
-  )
-}
-
-// Barra em blocos. Com animate, enche um bloco por vez ao mudar o valor.
 function PixelBar({ blocks, filled, height = 14, fill, empty, edge, reduce, animate = true, speed = 40 }) {
   const [shown, setShown] = useState(reduce || !animate ? filled : 0)
   const timer = useRef(null)
@@ -167,7 +137,7 @@ function PixelBar({ blocks, filled, height = 14, fill, empty, edge, reduce, anim
         }
         return n + (n < filled ? 1 : -1)
       })
-    }, speed) // ms por bloco: quanto maior, mais lento
+    }, speed)
     return () => clearInterval(timer.current)
   }, [filled, reduce, animate, speed])
   return (
@@ -191,7 +161,6 @@ function PixelBar({ blocks, filled, height = 14, fill, empty, edge, reduce, anim
   )
 }
 
-// Estrela em pixels (grade 5x5).
 const STAR = ['..X..', '.XXX.', 'XXXXX', '.XXX.', '.X.X.']
 function PixelStar({ on, color, off, u = 3 }) {
   return (
@@ -205,51 +174,6 @@ function PixelStar({ on, color, off, u = 3 }) {
   )
 }
 
-// Brilho em cruz de pixels que pisca em saltos secos (sem fade).
-function Twinkle({ u = 3, color, delay = 0, still, style, fast }) {
-  const o = useRef(new Animated.Value(still ? 0.6 : 0.15)).current
-  useEffect(() => {
-    if (still) return undefined
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(o, { toValue: 1, duration: 0, useNativeDriver: true }),
-        Animated.delay(fast ? 80 : 600),
-        Animated.timing(o, { toValue: 0.45, duration: 0, useNativeDriver: true }),
-        Animated.delay(fast ? 80 : 600),
-        Animated.timing(o, { toValue: 0.15, duration: 0, useNativeDriver: true }),
-        Animated.delay(fast ? 50 : 900),
-      ])
-    )
-    loop.start()
-    return () => loop.stop()
-  }, [still, fast])
-  const sq = (l, t) => <View style={{ position: 'absolute', left: l * u, top: t * u, width: u, height: u, backgroundColor: color }} />
-  return (
-    <Animated.View pointerEvents="none" style={[{ width: u * 3, height: u * 3, opacity: o }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {sq(1, 0)}
-      {sq(0, 1)}
-      {sq(1, 1)}
-      {sq(2, 1)}
-      {sq(1, 2)}
-    </Animated.View>
-  )
-}
-
-// Céu fixo atrás da trilha: poucas estrelas, bem discretas.
-const SKY = [[6, 30, 3, 0], [90, 36, 4, 900], [12, 52, 3, 1700], [84, 60, 3, 400], [8, 76, 4, 2300], [92, 84, 3, 1300], [48, 44, 3, 2000]]
-function Starfield({ color, still }) {
-  const { width, height } = Dimensions.get('window')
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {SKY.map(([x, y, u, d], i) => (
-        <Twinkle key={i} u={u} delay={d} color={color} still={still} style={{ position: 'absolute', left: (x / 100) * (width - 24), top: (y / 100) * height }} />
-      ))}
-    </View>
-  )
-}
-
-// Seta de pixels que quica em dois quadros, apontando a missão atual.
 function BounceArrow({ color, reduce }) {
   const y = useRef(new Animated.Value(0)).current
   useEffect(() => {
@@ -278,23 +202,6 @@ function BounceArrow({ color, reduce }) {
   )
 }
 
-// Balão do Duo: a fala muda de tempos em tempos.
-const DUO_SAYS = ['aqui!', 'bora!', 'vem!', 'partiu?']
-function DuoBubble({ n, reduce, hot, p }) {
-  const [i, setI] = useState(0)
-  useEffect(() => {
-    if (reduce) return undefined
-    const id = setInterval(() => setI((v) => (v + 1) % DUO_SAYS.length), 2600)
-    return () => clearInterval(id)
-  }, [reduce])
-  return (
-    <View style={[n.bubble, hot && { backgroundColor: p.orange }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Text style={[n.bubbleText, hot && { color: p.faceInk }]}>{hot ? 'vai!!' : DUO_SAYS[i]}</Text>
-    </View>
-  )
-}
-
-// Caminho entre as fases: na fase atual, um quadradinho acende por vez, "marchando" para a próxima.
 function Trail({ n, done, current, color, p, reduce }) {
   const [on, setOn] = useState(0)
   useEffect(() => {
@@ -312,107 +219,26 @@ function Trail({ n, done, current, color, p, reduce }) {
   )
 }
 
-// Só à noite (a partir das 18h de Brasília, até as 6h) o céu ganha estrelas.
-// Brasília é UTC-3 o ano todo (sem horário de verão), então não depende de Intl/fuso do aparelho.
-const isNightBR = () => {
-  const h = (new Date().getUTCHours() + 21) % 24
-  return h >= 18 || h < 6
-}
-function useIsNight() {
-  const [night, setNight] = useState(isNightBR)
-  useEffect(() => {
-    const id = setInterval(() => setNight(isNightBR()), 60000)
-    return () => clearInterval(id)
-  }, [])
-  return night
-}
-
-// A barra de progresso só enche animada na primeira vez que a tela abre com o app; depois fica parada.
 let introPlayed = false
 
-/* =====================================================================
- *  TRILHA
- * ===================================================================== */
-function JumpingDuo({ flip, reduce, p, fast }) {
-  const y = useRef(new Animated.Value(0)).current
-  const rot = useRef(new Animated.Value(0)).current
 
-  useEffect(() => {
-    if (reduce) return undefined
-    // empolgado (tocou no desafio): pulos mais altos, bem mais rápidos e sem pausa
-    const d = fast ? 100 : 280
-    const h = fast ? -26 : -16
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.parallel([
-          Animated.timing(y, { toValue: h, duration: d, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-          Animated.timing(rot, { toValue: 1, duration: d, useNativeDriver: true }),
-        ]),
-        Animated.parallel([
-          Animated.timing(y, { toValue: 0, duration: d, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
-          Animated.timing(rot, { toValue: 0, duration: d, useNativeDriver: true }),
-        ]),
-        Animated.delay(fast ? 0 : 520),
-      ])
-    )
-    loop.start()
-    return () => loop.stop()
-  }, [y, rot, reduce, fast])
-
-  const spin = rot.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-8deg'] })
-  // a sombra encolhe e clareia quando o Duo está no ar
-  const sScale = y.interpolate({ inputRange: [-26, 0], outputRange: [0.55, 1] })
-  const sOpacity = y.interpolate({ inputRange: [-26, 0], outputRange: [0.1, 0.3] })
-
-  return (
-    <View style={{ alignItems: 'center' }}>
-      {fast ? (
-        <>
-          <Twinkle fast u={3} color={p.yellow} delay={0} style={{ position: 'absolute', left: -10, top: 0 }} />
-          <Twinkle fast u={4} color={p.orange} delay={60} style={{ position: 'absolute', right: -12, top: -6 }} />
-          <Twinkle fast u={3} color={p.orange} delay={30} style={{ position: 'absolute', left: -8, top: 36 }} />
-          <Twinkle fast u={3} color={p.yellow} delay={110} style={{ position: 'absolute', right: -8, top: 38 }} />
-        </>
-      ) : null}
-      <Animated.View style={{ transform: [{ translateY: y }, { rotate: spin }, { scaleX: flip ? -1 : 1 }] }}>
-        <Image source={DUO} style={{ width: 62, height: 62 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-      </Animated.View>
-      <View style={{ marginTop: -4 }}>
-        <PixelShadow width={46} scale={sScale} opacity={sOpacity} />
-      </View>
-    </View>
-  )
-}
-
-function PathNode({ item, status, starsN, onPress, isLast, side, showDuo, onLayoutY, p, n, reduce, excited }) {
+function PathNode({ item, status, starsN, onPress, isLast, side, onLayoutY, p, n, reduce }) {
   const t = useTheme()
   const locked = status === 'locked'
   const done = status === 'done'
   const current = status === 'current'
   const shift = shiftFor(side)
-  const duoLeft = side !== 'left'
 
   const face = locked ? p.lockFace : done ? p.success : current ? item.color : p.paper
   const border = locked ? p.lockEdge : done ? p.successDark : item.color
-  const edge = current ? p.ink : border // o nó atual ganha contorno forte
+  const edge = current ? p.ink : border
   const iconColor = locked ? p.lockIcon : done ? p.faceInk : current ? p.faceInk : p.ink
-
-  const hot = excited && showDuo // só o Duo desta fase fica empolgado
-  const duo = (flip) => (
-    <View style={n.duoBox}>
-      <JumpingDuo flip={flip} reduce={reduce} p={p} fast={hot} />
-      <DuoBubble n={n} reduce={reduce} hot={hot} p={p} />
-    </View>
-  )
 
   return (
     <View style={n.wrap} onLayout={(e) => onLayoutY && onLayoutY(e.nativeEvent.layout.y)}>
       <View style={[n.row, { transform: [{ translateX: shift }] }]}>
-        {showDuo && duoLeft ? duo(false) : null}
-
         <View style={{ alignItems: 'center' }}>
         {current && !locked ? <BounceArrow color={p.ink} reduce={reduce} /> : null}
-        {done ? <Twinkle u={3} color={p.yellow} delay={(String(item.id).length * 450) % 1800} still={reduce} style={{ position: 'absolute', top: -8, right: -10, zIndex: 2 }} /> : null}
         <Pressable
           onPress={onPress}
           disabled={locked}
@@ -431,11 +257,10 @@ function PathNode({ item, status, starsN, onPress, isLast, side, showDuo, onLayo
         </Pressable>
         </View>
 
-        {showDuo && !duoLeft ? duo(true) : null}
       </View>
 
       <PixelBox fill={locked ? p.lockCard : p.paper} edge={border} shadow={border} pad={12} style={{ marginTop: 10, width: Math.min(280, W - 48) }}>
-        <Text style={[n.cardTag, { color: locked ? p.muted : item.color }]}>
+        <Text style={[n.cardTag, { color: locked ? p.muted : readableOn(item.color, p.paper) }]}>
           {done ? 'CONCLUÍDA' : current ? 'EM ANDAMENTO' : locked ? 'BLOQUEADA' : 'FASE'}
         </Text>
         <Text style={[n.cardTitle, locked && { color: p.muted }]}>{item.title}</Text>
@@ -462,7 +287,6 @@ const nodeStyles = (p, f) =>
     wrap: { width: '100%', alignItems: 'center', marginBottom: 4 },
     row: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', minHeight: 104, paddingTop: 16 },
     duoBox: { alignItems: 'center', marginHorizontal: 6, marginBottom: 4 },
-    // o balão inverte com o tema: fundo = cor do texto, texto = cor do fundo da tela
     bubble: { marginTop: 2, backgroundColor: p.ink, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 3 },
     bubbleText: { color: p.bg, fontWeight: '900', fontSize: f(11) },
     cardTag: { fontWeight: '900', fontSize: f(10), letterSpacing: 0.8 },
@@ -470,10 +294,9 @@ const nodeStyles = (p, f) =>
     cardSub: { color: p.inkSoft, fontWeight: '600', fontSize: f(13), lineHeight: f(18), marginTop: 2 },
     stars: { flexDirection: 'row', gap: 6, marginTop: 10 },
     trail: { flexDirection: 'column', alignItems: 'center', gap: 6, marginVertical: 12 },
-    dot: { width: 8, height: 8, borderRadius: 0 }, // trilha em quadradinhos
+    dot: { width: 8, height: 8, borderRadius: 0 },
   })
 
-/** Textos didáticos por fase. Linguagem humana. */
 const REVIEW_TEACH = {
   fase1: {
     title: 'Como um programa se organiza',
@@ -577,46 +400,18 @@ export default function JourneyScreen() {
   const [askConfirm, setAskConfirm] = useState(false)
   const memory = useLearningMemory()
   const needsReview = hasReviewAvailable()
-  const blink = useRef(new Animated.Value(1)).current // "!" do Duo pisca em saltos secos
-  const [excited, setExcited] = useState(false) // tocou num desafio: o Duo pula rápido
-  const launching = useRef(null)
-
   useEffect(() => {
     loadLearningMemory()
-    return () => clearTimeout(launching.current)
   }, [])
 
-  // música do menu (continua ao entrar numa fase)
   useEffect(() => {
     bgm.start()
     return () => bgm.stop()
   }, [])
 
-  // Dá ~0,6s para o Duo comemorar antes de abrir o desafio (sem espera com movimento reduzido).
   function launch(go) {
-    if (t.reduce) return go()
-    if (launching.current) return // ignora toques repetidos enquanto comemora
-    setExcited(true)
-    launching.current = setTimeout(() => {
-      launching.current = null
-      setExcited(false)
-      go()
-    }, 600)
+    go()
   }
-
-  useEffect(() => {
-    if (t.reduce || !needsReview) return undefined
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(650),
-        Animated.timing(blink, { toValue: 0.35, duration: 0, useNativeDriver: true }),
-        Animated.delay(350),
-        Animated.timing(blink, { toValue: 1, duration: 0, useNativeDriver: true }),
-      ])
-    )
-    loop.start()
-    return () => loop.stop()
-  }, [t.reduce, needsReview])
 
   const next = nextPlayable(progress)
   const stars = totalStars(progress)
@@ -624,17 +419,14 @@ export default function JourneyScreen() {
   const allChaptersDone = CHAPTERS.length > 0 && doneCount === CHAPTERS.length
   const xp = totalXp(progress)
   const cargo = cargoFor(xp)
-  const night = useIsNight()
   const [playIntro] = useState(() => !introPlayed)
   useEffect(() => {
     introPlayed = true
   }, [])
 
-  // Vale liberado: regra da lib OU loja inteira concluída (Plantão E Sem rede).
   const valeOpen = (v, i) => isValeUnlocked(v.id, progress) || allChaptersDone
   const openVales = VALE.filter((v, i) => valeOpen(v, i))
 
-  // Capítulo atual; se a loja acabou, o Duo vai para o Vale do Silêncio.
   const chapterCurrentId =
     (next && !next.durationMs ? next.id : null) ||
     CHAPTERS.find((c) => chapterStatus(c.id, progress) === 'current')?.id ||
@@ -643,7 +435,6 @@ export default function JourneyScreen() {
   const currentId = chapterCurrentId || (valeTarget && valeTarget.id) || null
   const ctaTarget = chapterCurrentId ? next : valeTarget
 
-  // Rola a trilha até o Duo quando ele muda de lugar.
   const scrollRef = useRef(null)
   const nodeY = useRef({})
   useEffect(() => {
@@ -681,7 +472,6 @@ export default function JourneyScreen() {
 
   function openNext() {
     if (!ctaTarget) return
-    // Plantão ou Sem rede — qualquer item de VALE
     if (VALE.some((v) => v.id === ctaTarget.id)) openVale(ctaTarget)
     else openChapter(ctaTarget)
   }
@@ -713,7 +503,6 @@ export default function JourneyScreen() {
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
-      {night ? <Starfield color={p.progress} still={t.reduce} /> : null}
       <PixelBox fill={p.paper} edge={p.line} shadow={p.line} pad={16} style={{ marginHorizontal: 12, marginTop: 6 }}>
         <View style={s.heroTop}>
           <View style={{ flex: 1 }}>
@@ -731,22 +520,22 @@ export default function JourneyScreen() {
               setReviewOpen(true)
               logReview({ action: 'open_review' })
             }}
-            accessibilityRole={needsReview ? 'button' : 'image'}
-            accessibilityLabel={needsReview ? 'Sarueka: ô, tem revisão te esperando!' : 'Sarueka'}
+            accessibilityRole={needsReview ? 'button' : 'text'}
+            accessibilityLabel={needsReview ? 'Revisão pendente. Toque para revisar.' : 'Revisão: nada pendente no momento'}
             style={s.heroDuoWrap}
           >
-            <Image source={DUO} style={s.heroDuo} resizeMode="contain" accessibilityIgnoresInvertColors />
-            <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' }}>
-              <PixelShadow width={52} />
-            </View>
+            //pra deixar menos poluido 
+            {/* <View style={[s.reviewIcon, { borderColor: p.line, backgroundColor: p.paper }]}>
+              <Ionicons name="refresh" size={t.fs(30)} color={needsReview ? p.ink : p.muted} />
+            </View> */}
             {needsReview ? (
-              <Animated.View
-                style={[s.reviewBadge, { width: badgeSize, height: badgeSize, minWidth: badgeSize, minHeight: badgeSize, opacity: blink }]}
+              <View
+                style={[s.reviewBadge, { width: badgeSize, height: badgeSize, minWidth: badgeSize, minHeight: badgeSize }]}
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
               >
                 <Text style={[s.reviewBadgeText, { fontSize: t.fs(16) }]}>!</Text>
-              </Animated.View>
+              </View>
             ) : null}
           </Pressable>
         </View>
@@ -797,8 +586,10 @@ export default function JourneyScreen() {
 
       <ScrollView
         ref={scrollRef}
+        style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 48 }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={s.sectionRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={s.sq} />
@@ -815,14 +606,12 @@ export default function JourneyScreen() {
             onPress={() => openChapter(ch)}
             isLast={i === CHAPTERS.length - 1 && VALE.length === 0}
             side={sideForIndex(i)}
-            showDuo={ch.id === currentId}
             onLayoutY={(y) => {
               nodeY.current[ch.id] = y
             }}
             p={p}
             n={n}
             reduce={t.reduce}
-            excited={excited}
           />
         ))}
 
@@ -856,14 +645,12 @@ export default function JourneyScreen() {
               onPress={() => openVale(v)}
               isLast={i === VALE.length - 1}
               side={sideForIndex(CHAPTERS.length + i)}
-              showDuo={v.id === currentId}
               onLayoutY={(y) => {
                 nodeY.current[v.id] = y
               }}
               p={p}
               n={n}
               reduce={t.reduce}
-              excited={excited}
             />
           )
         })}
@@ -873,7 +660,9 @@ export default function JourneyScreen() {
         </PixelBox>
       </ScrollView>
 
-      <Modal visible={reviewOpen} transparent animationType={t.reduce ? 'none' : 'slide'} onRequestClose={closeReview}>
+      
+
+<Modal visible={reviewOpen} transparent animationType={t.reduce ? 'none' : 'slide'} onRequestClose={closeReview}>
         <Pressable style={s.reviewBg} onPress={closeReview} accessibilityLabel="Fechar folha de revisão">
           <Pressable
             style={[s.reviewSheet, { paddingBottom: insets.bottom + 16, maxHeight: '90%' }]}
@@ -882,10 +671,6 @@ export default function JourneyScreen() {
           >
             <ScrollView showsVerticalScrollIndicator={false}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                <View style={{ alignItems: 'center' }}>
-                  <Image source={DUO} style={{ width: t.fs(52), height: t.fs(52) }} resizeMode="contain" accessibilityIgnoresInvertColors />
-                  <PixelShadow width={t.fs(40)} />
-                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[s.reviewTitle, { fontSize: t.fs(18) }]}>Ei, vamos com calma</Text>
                   <Text style={[s.reviewSub, { fontSize: t.fs(13), marginBottom: 0 }]}>
@@ -1035,7 +820,7 @@ const screenStyles = (p, f) =>
     heroTitle: { color: p.ink, fontWeight: '900', fontSize: f(22), marginTop: 2 },
     heroSub: { color: p.inkSoft, fontWeight: '600', fontSize: f(13), lineHeight: f(18), marginTop: 4 },
     heroDuoWrap: { width: 72, height: 76 },
-    heroDuo: { width: 72, height: 68 },
+    reviewIcon: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginTop: 6 },
     reviewBadge: { position: 'absolute', top: -2, right: -4, width: 26, height: 26, borderRadius: 4, backgroundColor: p.orange, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: p.ink },
     reviewBadgeText: { color: p.faceInk, fontWeight: '900', fontSize: f(16) },
     reviewBg: { flex: 1, backgroundColor: p.overlay, justifyContent: 'flex-end' },

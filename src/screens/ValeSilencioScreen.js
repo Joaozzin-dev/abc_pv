@@ -1,17 +1,4 @@
-/**
- * Speed Run — Vale do Silêncio.
- * 1:30 para acertar o máximo. É AQUI que se ganha XP (nível e cargo do perfil).
- *
- * Dinâmica:
- *  - 8 tipos de pergunta (escolha, V/F, decisão, o que aparece, complete, ache o erro, ordene, intruso)
- *  - Combo: acertos seguidos dão mais XP; a cada 5 seguidos ganha +2s
- *  - Rápido (<2,5s) dá bônus de XP; erro custa -3s e zera o combo
- *  - Nenhuma pergunta fixa se repete até o banco inteiro ser visto; 1 em cada 4 é gerada na hora
- *
- * Uso:  <ValeSilencioScreen valeId="vale1" onClose={() => ...} />
- * Sem props, lê o valeId e usa setScreen da store, como a JourneyScreen.
- * vale1 = Speed Run (esta tela). vale2 = Treino sem rede (TreinoScreen.js): sem tempo, vale por quantidade.
- */
+
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, Animated, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -69,10 +56,7 @@ const C = {
 const TITLES = { vale1: 'Plantão', vale2: 'Sem rede' }
 const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 
-/* ------------------------------------------------------------------ */
-/*  BARALHO SEM REPETIÇÃO                                              */
-/* ------------------------------------------------------------------ */
-const usedByBank = {} // lembra as perguntas fixas já vistas, entre partidas
+const usedByBank = {}
 
 function shuffle(arr) {
   const a = arr.slice()
@@ -88,13 +72,12 @@ function makeDeck(bankKey) {
   const used = (usedByBank[bankKey] = usedByBank[bankKey] || new Set())
   let fresh = bank.items.filter((q) => !used.has(q.id))
   if (!fresh.length) {
-    used.clear() // viu todas: começa um novo ciclo
+    used.clear()
     fresh = bank.items
   }
   return shuffle(fresh)
 }
 
-/** Monta a pergunta pronta (alternativas embaralhadas etc). */
 function prepare(q) {
   const base = { id: q.id, t: q.t, q: q.q, code: q.code, a: q.a }
   switch (q.t) {
@@ -128,7 +111,6 @@ function useDeck(bankKey) {
     next() {
       const bank = BANKS[bankKey] || BANKS.vale1
       count.current += 1
-      // 1 a cada 4 perguntas vem de um gerador (números novos toda hora)
       if (bank.gens && bank.gens.length && count.current % 4 === 0) {
         const g = bank.gens[Math.floor(Math.random() * bank.gens.length)]
         return prepare(g())
@@ -152,9 +134,6 @@ const fmtClock = (ms) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-/* ------------------------------------------------------------------ */
-/*  PEÇAS                                                              */
-/* ------------------------------------------------------------------ */
 function Big({ label, onPress, tone = 'green', icon, style }) {
   const t = {
     green: { face: C.green, base: C.greenDark },
@@ -206,7 +185,6 @@ function Chip({ icon, text, bg, fg }) {
   )
 }
 
-/** Bloco de código. `blank` preenche o ____ (só no fix). */
 function CodeBlock({ lines, blank, blankOk }) {
   return (
     <View style={s.codeBox}>
@@ -234,9 +212,6 @@ function CodeBlock({ lines, blank, blankOk }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  TELA                                                               */
-/* ------------------------------------------------------------------ */
 function SpeedRunScreen({ valeId, onClose }) {
   const insets = useSafeAreaInsets()
   const storeValeId = useStore((st) => st.valeId)
@@ -246,7 +221,7 @@ function SpeedRunScreen({ valeId, onClose }) {
   const best = progress[key]
   const myXp = totalXp(progress)
 
-  const [stage, setStage] = useState('intro') // intro | count | play | result
+  const [stage, setStage] = useState('intro')
   const [count, setCount] = useState(3)
   const [left, setLeft] = useState(DURATION_MS)
   const [score, setScore] = useState(0)
@@ -254,8 +229,8 @@ function SpeedRunScreen({ valeId, onClose }) {
   const [combo, setCombo] = useState(0)
   const [xp, setXp] = useState(0)
   const [cur, setCur] = useState(null)
-  const [picked, setPicked] = useState(null) // alternativa / linha tocada
-  const [seq, setSeq] = useState([]) // ordem tocada (tipo order)
+  const [picked, setPicked] = useState(null)
+  const [seq, setSeq] = useState([])
   const [pop, setPop] = useState(null)
   const [final, setFinal] = useState(null)
 
@@ -296,7 +271,6 @@ function SpeedRunScreen({ valeId, onClose }) {
     else if (setScreen) setScreen('journey')
   }
 
-  /* ---------- começar (3, 2, 1) ---------- */
   function start() {
     sfx?.tap?.()
     clearAll()
@@ -350,7 +324,6 @@ function SpeedRunScreen({ valeId, onClose }) {
     const t = lastHitMs.current || DURATION_MS
     const gained = xpRef.current
     const res = commitRun({ key, score: sc, timeMs: t, xp: gained, combo: bestComboRef.current })
-    // manda XP/recorde para a nuvem agora (o ranking e o feed leem de lá)
     Promise.resolve(flushCloudSync()).catch(() => {})
     const before = levelInfo(res.xpBefore)
     const after = levelInfo(res.xpAfter)
@@ -369,7 +342,6 @@ function SpeedRunScreen({ valeId, onClose }) {
     sfx?.win?.()
   }
 
-  /* ---------- feedback flutuante ---------- */
   function showPop(text, tone) {
     setPop({ text, tone })
     popAnim.setValue(0)
@@ -427,7 +399,6 @@ function SpeedRunScreen({ valeId, onClose }) {
 
   const timeUp = () => budget.current - (Date.now() - startAt.current) <= 0
 
-  /** Escolha, V/F, decisão, código, complete, intruso e "ache o erro" (índice da linha). */
   function answer(opt) {
     if (locked.current || !cur || cur.t === 'order') return
     if (timeUp()) return
@@ -438,7 +409,6 @@ function SpeedRunScreen({ valeId, onClose }) {
     nextQuestion(ok ? OK_DELAY : WRONG_DELAY)
   }
 
-  /** Ordene: toque nos passos na ordem certa. */
   function tapOrder(item) {
     if (locked.current || !cur || cur.t !== 'order') return
     if (timeUp()) return
@@ -465,7 +435,6 @@ function SpeedRunScreen({ valeId, onClose }) {
   const danger = left <= 15000
   const barColor = danger ? C.red : left <= 40000 ? C.orange : C.green
 
-  /* ---------------- INTRO ---------------- */
   if (stage === 'intro') {
     const cargo = cargoFor(myXp)
     const lv = levelInfo(myXp)
@@ -533,7 +502,6 @@ function SpeedRunScreen({ valeId, onClose }) {
     )
   }
 
-  /* ---------------- 3, 2, 1 ---------------- */
   if (stage === 'count') {
     return (
       <View style={[s.root, { paddingTop: insets.top, alignItems: 'center', justifyContent: 'center' }]}>
@@ -545,7 +513,6 @@ function SpeedRunScreen({ valeId, onClose }) {
     )
   }
 
-  /* ---------------- RESULTADO ---------------- */
   if (stage === 'result' && final) {
     const total = final.score + final.wrong
     const pct = total ? Math.round((final.score / total) * 100) : 0
@@ -616,7 +583,6 @@ function SpeedRunScreen({ valeId, onClose }) {
     )
   }
 
-  /* ---------------- JOGO ---------------- */
   const reveal = picked !== null
   const rowLayout = cur && (cur.t === 'tf' || cur.t === 'dec')
   const popOpacity = popAnim.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] })
@@ -683,11 +649,9 @@ function SpeedRunScreen({ valeId, onClose }) {
               <Text style={{ color: C.ink, fontWeight: '900', fontSize: 20, lineHeight: 27, marginTop: 6 }}>{cur.q}</Text>
             </View>
 
-            {/* código de apoio (o que aparece / complete) */}
             {cur.t === 'code' && cur.code ? <CodeBlock lines={cur.code} /> : null}
             {cur.t === 'fix' && cur.code ? <CodeBlock lines={cur.code} blank={reveal ? cur.a : null} blankOk={picked === cur.a} /> : null}
 
-            {/* ache o erro: toque na linha */}
             {cur.t === 'bug' ? (
               <View style={[s.codeBox, { paddingVertical: 8 }]}>
                 {cur.lines.map((ln, i) => {
@@ -711,7 +675,6 @@ function SpeedRunScreen({ valeId, onClose }) {
               </View>
             ) : null}
 
-            {/* ordene: toque na ordem certa */}
             {cur.t === 'order' ? (
               <View style={{ gap: 10, marginTop: 14 }}>
                 {cur.items.map((it) => {
@@ -744,7 +707,6 @@ function SpeedRunScreen({ valeId, onClose }) {
               </View>
             ) : null}
 
-            {/* alternativas */}
             {cur.opts ? (
               <View style={{ flexDirection: rowLayout ? 'row' : 'column', gap: 10, marginTop: 14 }}>
                 {cur.opts.map((o) => {
@@ -808,7 +770,6 @@ const s = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginTop: 14 },
 })
 
-/** Roteia: vale2 (Sem rede) = Treino diário; vale1 (Plantão) = Speed Run. */
 export default function ValeSilencioScreen(props) {
   const storeValeId = useStore((st) => st.valeId)
   const id = props.valeId || storeValeId

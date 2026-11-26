@@ -1,28 +1,17 @@
-/**
- * Carregamento UnB/CIC em um arquivo só: mascote com sombra pixelada, barra no formato das letras U-N-B
- * que enche em blocos (coluna por coluna), banco de frases, hook de bootstrap e a tela.
- * Uso: const boot = useAppBootstrap(TASKS); <LoadingScreen status={boot.label} ready={boot.ready}
- *        error={boot.error} onRetry={boot.retry} onFinish={...} />
- *
- * - UMA frase por carregamento: sorteada ao abrir e fixa até a tela sair.
- * - A barra enche em passos de pixel e só fecha em 100% quando o app está pronto e o tempo mínimo passou.
- * - Céu de estrelas pixeladas piscando; no 100% as letras piscam e o mascote dá um pulo de comemoração.
- * - Imagem do mascote: src/assets/duo.png.
- */
+
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useStore } from '../store/useStore'
 import { useTheme } from './ProfileScreen'
+import { progressTiming } from '../lib/motion'
 
 const DUO = require('../assets/duo.png')
 
-// Tempo mínimo na tela, para dar tempo de ler a frase e apreciar o mascote.
-const MIN_MS = 9000
+const MIN_MS = 0
 
-/* ---------- frases (adicione novas aqui) ---------- */
-// Para adicionar frases, basta incluir um item no array. Nenhum componente precisa mudar.
 const LOADING_PHRASES = [
   'A cada 10 alunos do CIC, 9 indicam o app. O décimo só tá ocupado e esqueceu de avaliar.',
   'Sim, ainda estamos carregando. Aproveita pra piscar.',
@@ -42,7 +31,6 @@ const LOADING_PHRASES = [
 
 const KEY = 'loading:recentPhrases'
 
-/** Sorteia uma frase que não esteja entre as últimas usadas (guardadas entre aberturas do app). */
 async function pickPhrase(list = LOADING_PHRASES) {
   let recent = []
   try {
@@ -64,13 +52,8 @@ function greetingFor(name) {
   return name ? `${hi}, ${name}!` : `${hi}!`
 }
 
-/* ---------- bootstrap ---------- */
 
-/**
- * Executa as tarefas reais de inicialização em paralelo.
- * tasks: [{ label, run: async () => {}, weight?: number, optional?: boolean }]
- * Defina o array fora do componente (referência estável).
- */
+
 export function useAppBootstrap(tasks) {
   const [st, setSt] = useState({ progress: 0, label: tasks[0]?.label ?? '', ready: false, error: null, attempt: 0 })
 
@@ -105,12 +88,9 @@ export function useAppBootstrap(tasks) {
   return { ...st, retry }
 }
 
-/* =====================================================================
- *  PIXEL ART
- * ===================================================================== */
-const PX = 4 // tamanho de "1 pixel" da interface
 
-// Retângulo com cantos "mordidos" (degrau de 1 pixel), feito com duas Views em cruz.
+const PX = 4
+
 function Shape({ color, inset = 0, top = 0 }) {
   const a = { position: 'absolute', backgroundColor: color }
   return (
@@ -121,7 +101,6 @@ function Shape({ color, inset = 0, top = 0 }) {
   )
 }
 
-// Caixa pixelada: sombra dura embaixo + borda + preenchimento.
 function PixelBox({ fill, edge, shadow, style, pad = PX * 2, children, pressed }) {
   return (
     <View style={[{ paddingBottom: PX }, style]}>
@@ -135,7 +114,6 @@ function PixelBox({ fill, edge, shadow, style, pad = PX * 2, children, pressed }
   )
 }
 
-// Sombra pixelada no chão: elipse em degraus que encolhe e clareia quando o mascote sobe.
 function PixelShadow({ progress, width }) {
   const rows = [0.3, 0.5, 0.62, 0.5, 0.3]
   const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] })
@@ -149,7 +127,6 @@ function PixelShadow({ progress, width }) {
   )
 }
 
-// Estrela pixelada (cruz de 5 quadradinhos) que pisca em saltos secos, sem fade.
 function Star({ x, y, u, delay, color, still }) {
   const o = useRef(new Animated.Value(still ? 0.5 : 0.15)).current
   useEffect(() => {
@@ -180,7 +157,6 @@ function Star({ x, y, u, delay, color, still }) {
   )
 }
 
-// Céu: posições fixas (em %), tamanhos e atrasos diferentes para não piscarem juntas.
 const SKY = [
   [8, 6, 3, 0], [78, 5, 4, 600], [90, 14, 3, 1200], [20, 15, 4, 1800], [52, 9, 3, 2400],
   [5, 34, 3, 900], [93, 38, 4, 300], [14, 55, 3, 1500], [86, 60, 3, 2100], [30, 72, 4, 700],
@@ -197,10 +173,7 @@ function Starfield({ color, still }) {
   )
 }
 
-/* ---------- barra em forma de U N B ---------- */
 
-// As próprias letras são a barra: formas sólidas em grade 7x8, preenchidas da esquerda para a direita,
-// uma coluna de pixels por vez (sem preenchimento "liso").
 const GLYPHS = {
   U: ['XX...XX', 'XX...XX', 'XX...XX', 'XX...XX', 'XX...XX', 'XX...XX', 'XXX.XXX', '.XXXXX.'],
   N: ['XX...XX', 'XXX..XX', 'XXXX.XX', 'XX.XXXX', 'XX..XXX', 'XX...XX', 'XX...XX', 'XX...XX'],
@@ -212,7 +185,6 @@ const SPACE = 2
 const ROWS = 8
 const COLS = WORD.length * GW + (WORD.length - 1) * SPACE
 
-// Une células vizinhas da mesma linha em "trechos" (menos views, sem emendas visíveis).
 const RUNS = []
 WORD.split('').forEach((ch, li) =>
   GLYPHS[ch].forEach((row, r) => {
@@ -228,35 +200,28 @@ WORD.split('').forEach((ch, li) =>
   })
 )
 
-/** progress: Animated.Value de 0 a 1. Decorativo: o leitor de tela lê a barra no componente pai. */
 function UnbProgressBar({ progress, colors }) {
   const { width } = useWindowDimensions()
   const size = Math.max(6, Math.floor(Math.min(width - 96, 320) / COLS))
   const depth = Math.max(3, Math.round(size * 0.4))
 
-  // Largura em degraus: cada coluna "acende" de uma vez quando o progresso chega nela.
   const fills = useMemo(
     () =>
-      RUNS.map((r) => {
-        const input = [-1]
-        const output = [0]
-        for (let k = 1; k <= r.len; k++) {
-          const x = (r.col + k - 1) / COLS
-          input.push(x - 0.0001, x)
-          output.push((k - 1) * size, k * size)
-        }
-        return progress.interpolate({ inputRange: input, outputRange: output, extrapolate: 'clamp' })
-      }),
+      RUNS.map((r) =>
+        progress.interpolate({
+          inputRange: [r.col / COLS, (r.col + r.len) / COLS],
+          outputRange: [0, r.len * size],
+          extrapolate: 'clamp',
+        })
+      ),
     [progress, size]
   )
 
   return (
     <View style={{ width: size * COLS, height: size * ROWS + depth }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {/* base escura: dá o contorno e a "espessura" das letras */}
       {RUNS.map((r) => (
         <View key={`s${r.key}`} style={{ position: 'absolute', left: r.col * size, top: r.row * size + depth, width: r.len * size, height: size, backgroundColor: colors.ink }} />
       ))}
-      {/* letras vazias + preenchimento em degraus */}
       {RUNS.map((r, i) => (
         <View key={r.key} style={{ position: 'absolute', left: r.col * size, top: r.row * size, width: r.len * size, height: size, backgroundColor: colors.line, overflow: 'hidden' }}>
           <Animated.View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: fills[i], backgroundColor: colors.progress }}>
@@ -268,7 +233,6 @@ function UnbProgressBar({ progress, colors }) {
   )
 }
 
-/* ---------- tela ---------- */
 const cache = new WeakMap()
 function stylesFor(t) {
   let s = cache.get(t)
@@ -279,7 +243,7 @@ function stylesFor(t) {
   return s
 }
 
-export default function LoadingScreen({ status = 'Carregando', ready = false, error = null, onRetry, onFinish, minMs = MIN_MS }) {
+export default function LoadingScreen({ status = 'Carregando', progress = 0, ready = false, error = null, onRetry, onFinish, minMs = MIN_MS }) {
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
   const t = useTheme()
@@ -293,26 +257,16 @@ export default function LoadingScreen({ status = 'Carregando', ready = false, er
   const anim = useRef(new Animated.Value(0)).current
   const fade = useRef(new Animated.Value(0)).current
   const bob = useRef(new Animated.Value(0)).current
-  const hop = useRef(new Animated.Value(0)).current // pulo de comemoração
-  const flash = useRef(new Animated.Value(1)).current // letras piscam no 100%
   const finishedRef = useRef(false)
   const startRef = useRef(Date.now())
   const [pct, setPct] = useState(0)
-  const [cursor, setCursor] = useState(true) // cursor piscando "_" ao lado do status
-  const [phrase, setPhrase] = useState(null) // sorteada uma vez; não muda enquanto a tela estiver aberta
+  const [phrase, setPhrase] = useState(null)
 
   useEffect(() => {
     const id = anim.addListener(({ value }) => setPct(Math.round(value * 100)))
     return () => anim.removeListener(id)
   }, [anim])
 
-  useEffect(() => {
-    if (t.reduce) return
-    const id = setInterval(() => setCursor((v) => !v), 500)
-    return () => clearInterval(id)
-  }, [t.reduce])
-
-  // Sorteia UMA frase e a exibe com um fade suave.
   useEffect(() => {
     let alive = true
     pickPhrase().then((p) => {
@@ -325,59 +279,23 @@ export default function LoadingScreen({ status = 'Carregando', ready = false, er
     }
   }, [])
 
-  // Mascote "respirando" (desligado com movimento reduzido).
   useEffect(() => {
-    if (t.reduce) return
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(bob, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ])
-    )
-    loop.start()
-    return () => loop.stop()
-  }, [t.reduce])
-
-  // A barra sobe até 96% e espera o app ficar pronto.
-  useEffect(() => {
-    if (error) return
-    const a = Animated.timing(anim, {
-      toValue: 0.96,
-      duration: t.reduce ? 0 : minMs * 0.9,
-      easing: Easing.inOut(Easing.cubic),
+    if (error || ready) return
+    progressTiming(anim, {
+      toValue: Math.min(Math.max(progress, 0), 0.96),
+      duration: 500,
+      easing: Easing.out(Easing.quad),
       useNativeDriver: false,
-    })
-    a.start()
-    return () => a.stop()
-  }, [error, t.reduce, minMs])
+    }).start()
+  }, [progress, ready, error, t.reduce])
 
-  // 100%: letras piscam 3 vezes e o mascote pula duas vezes.
-  function celebrate() {
-    Animated.sequence(
-      [0, 1, 2].flatMap(() => [
-        Animated.timing(flash, { toValue: 0.2, duration: 0, useNativeDriver: true }),
-        Animated.delay(110),
-        Animated.timing(flash, { toValue: 1, duration: 0, useNativeDriver: true }),
-        Animated.delay(110),
-      ])
-    ).start()
-    Animated.sequence(
-      [0, 1].flatMap(() => [
-        Animated.timing(hop, { toValue: -34, duration: 190, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(hop, { toValue: 0, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-      ])
-    ).start()
-  }
-
-  // Pronto + tempo mínimo cumprido → fecha em 100%, respira um instante e segue.
   useEffect(() => {
     if (!ready || error) return
     const wait = Math.max(0, minMs - (Date.now() - startRef.current))
     const id = setTimeout(() => {
-      Animated.timing(anim, { toValue: 1, duration: t.reduce ? 0 : 450, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(({ finished }) => {
+      progressTiming(anim, { toValue: 1, duration: 500, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(({ finished }) => {
         if (finished && !finishedRef.current) {
           finishedRef.current = true
-          if (!t.reduce) celebrate()
           setTimeout(() => onFinish?.(), t.reduce ? 0 : 1100)
         }
       })
@@ -389,16 +307,16 @@ export default function LoadingScreen({ status = 'Carregando', ready = false, er
 
   return (
     <View style={[s.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
-      <Starfield color={t.c.primary} still={t.reduce} />
+      <Starfield color={t.c.primary} still />
       <View style={s.center}>
         <Text style={s.hello} accessibilityRole="header">{greetingFor(first)}</Text>
 
         <View style={{ height: mascot * 1.2, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginBottom: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Animated.Image source={DUO} style={{ width: mascot, height: mascot, transform: [{ translateY }, { translateY: hop }] }} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Animated.Image source={DUO} style={{ width: mascot, height: mascot, transform: [{ translateY }] }} resizeMode="contain" accessibilityIgnoresInvertColors />
           <PixelShadow progress={bob} width={mascot} />
         </View>
 
-        <Animated.View accessible accessibilityRole="progressbar" accessibilityLabel="Carregando o aplicativo" accessibilityValue={{ min: 0, max: 100, now: pct }} style={{ opacity: flash }}>
+        <Animated.View accessible accessibilityRole="progressbar" accessibilityLabel="Carregando o aplicativo" accessibilityValue={{ min: 0, max: 100, now: pct }} >
           <UnbProgressBar progress={anim} colors={t.c} />
         </Animated.View>
 
@@ -421,7 +339,6 @@ export default function LoadingScreen({ status = 'Carregando', ready = false, er
             <Text style={s.pct}>{pct}%</Text>
             <Text style={s.status} accessibilityLiveRegion="polite">
               {status}
-              <Text style={{ opacity: cursor ? 1 : 0 }}>_</Text>
             </Text>
           </>
         )}

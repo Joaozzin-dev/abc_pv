@@ -17,10 +17,9 @@ import ListenButton from '../lib/ListenButton'
 import { PX, PixelBox, PixelBar, Checker } from '../lib/pixel'
 import { useTheme } from '../screens/ProfileScreen'
 
-// escala de texto do tema (atualizada a cada render da fase)
 let fs = (n) => n
-let cs = (n) => n // texto de código
-let focusOn = false // modo foco
+let cs = (n) => n
+let focusOn = false
 import { CoachOverlay, CoachTarget, useCoach } from '../components/CoachMarks'
 import GuidePanel from '../components/GuidePanel'
 import {
@@ -32,20 +31,8 @@ import {
   startMissionTimer,
 } from './learningMemory'
  
-/**
- * FASE 3 — A loja não pode parar!
- * Capítulo 3 · Condicionais, comparações e operadores lógicos
- *
- * 1 Investigar e montar a regra (Rafaela) · 2 Laboratório de testes (cliente com baixa visão)
- * 3 Simulador de checkout (Marcos)        · 4 Central de incidentes (Tonho)
- *
- * Uso:  <Fase3 onClose={() => ...} onFinish={({ mistakes, stars }) => ...} />
- * Arquivo autônomo: mesma paleta e mesmos componentes visuais da Fase 2.
- */
+
  
-/* ------------------------------------------------------------------ */
-/*  PALETA                                                             */
-/* ------------------------------------------------------------------ */
 const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
  
 const tap = () => sfx?.tap?.()
@@ -66,9 +53,6 @@ const fmt = (n) => (typeof n === 'boolean' ? (n ? 'verdadeiro' : 'falso') : Numb
 const money = (n) => 'R$ ' + n.toFixed(2).replace('.', ',')
 const same = (a, b) => typeof a === 'number' && Math.abs(a - b) < 1e-9
  
-/* ------------------------------------------------------------------ */
-/*  MINI-INTERPRETADOR (se/senao, comparações, e/ou/nao, escreval)     */
-/* ------------------------------------------------------------------ */
 function evalExpr(src, env) {
   const toks = src.match(/\d+(?:\.\d+)?|<>|>=|<=|==|!=|[A-Za-z_]\w*|[()+\-*/<>=]|\S/g) || []
   let p = 0
@@ -249,7 +233,6 @@ function execBlock(stmts, env, out, declared) {
   }
 }
  
-/** Executa um trecho de programa com as variáveis iniciais de env0. */
 function runProgram(body, env0) {
   const env = {}
   Object.keys(env0).forEach((k) => (env[k.toLowerCase()] = env0[k]))
@@ -265,9 +248,6 @@ function runProgram(body, env0) {
   }
 }
  
-/* ------------------------------------------------------------------ */
-/*  COLORIZADOR DE CÓDIGO                                              */
-/* ------------------------------------------------------------------ */
 const KW = new Set(['algoritmo', 'var', 'inicio', 'fim', 'leia', 'escreval', 'escreva', 'se', 'entao', 'senao', 'fimse'])
 const LOGIC = new Set(['e', 'ou', 'nao', 'verdadeiro', 'falso'])
 const TYPES = new Set(['real', 'caractere', 'inteiro', 'logico'])
@@ -299,9 +279,6 @@ function Colored({ text, size = 14, style }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  PEÇAS VISUAIS                                                      */
-/* ------------------------------------------------------------------ */
 function ChunkyButton({ label, onPress, tone = 'green', icon, style, disabled }) {
   const tones = {
     green: { face: C.primary, base: C.primaryDark, text: C.onPrimary },
@@ -466,7 +443,6 @@ function CodeLines({ lines, size = 13, style }) {
   return lines.map((l, i) => <Colored key={i} text={l} size={size} style={[{ lineHeight: fs(22) }, style]} />)
 }
  
-/** Tela que acende conforme o jogador acerta. */
 function Screen({ title = 'TELA DA LOJA DO TONHO', lines = [], lit, emptyText = 'Tela apagada…', tone }) {
   const edge = tone || C.success
   return (
@@ -530,9 +506,6 @@ function ResultRow({ ok, title, body }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 1 — A PROMOÇÃO QUE ESCOLHE OS CLIENTES ERRADOS              */
-/* ------------------------------------------------------------------ */
 const PM_Q = [
   {
     q: 'Pedro gastou R$ 180. Ele deve receber o desconto?',
@@ -676,9 +649,6 @@ function Promocao({ onMistake, onSolved }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 2 — O PRODUTO QUE EXISTE E NÃO EXISTE (laboratório)         */
-/* ------------------------------------------------------------------ */
 const LAB_CASES = [
   { q: 5, ok: true },
   { q: 0, ok: false },
@@ -820,9 +790,6 @@ function Laboratorio({ onMistake, onSolved }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 3 — O PAGAMENTO FOI APROVADO (simulador)                    */
-/* ------------------------------------------------------------------ */
 const SIM_COMBOS = [
   { e: true, p: true },
   { e: true, p: false },
@@ -975,10 +942,6 @@ function Simulador({ onMistake, onSolved }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  CONSERTO GUIADO · um código, uma lacuna, poucas opções             */
-/* ------------------------------------------------------------------ */
-/** Roda cada caso no mini-interpretador. check(out, env, env0) devolve null (ok) ou o problema. */
 function judge(cases) {
   return (code) => {
     const rows = cases.map((c) => {
@@ -992,11 +955,7 @@ function judge(cases) {
   }
 }
 
-/**
- * <Fix lines={[...'{{}}'...]} options={[...]} run={judge([...])} />
- * Mostra o código com UMA lacuna, o jogador escolhe a peça e testa.
- * Uma opção pode ter várias linhas (separadas por \n).
- */
+
 function Fix({ title = 'regra.abc', lines, options, run, label = 'TESTAR', okText, onMistake, onSolved }) {
   const [pick, setPick] = useState(null)
   const [rows, setRows] = useState([])
@@ -1097,9 +1056,6 @@ function Fix({ title = 'regra.abc', lines, options, run, label = 'TESTAR', okTex
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 4 — CENTRAL DE INCIDENTES (3 consertos curtos)              */
-/* ------------------------------------------------------------------ */
 const NEXT_STEP = /tente|escolha|use |verifique|confira|avis|outro|outra|contato|volte|aguarde|informe|dados|cart/i
 
 const HUB_STEPS = [
@@ -1350,14 +1306,10 @@ const MISSIONS = [
 ];
 
 
-/* ------------------------------------------------------------------ */
-/*  TELA PRINCIPAL                                                     */
-/* ------------------------------------------------------------------ */
 export default function Fase3({ onClose, onFinish }) {
   const insets = useSafeAreaInsets()
   applyTheme(useTheme())
 
-  // música de fundo da fase
   useEffect(() => {
     bgm.start()
     return () => bgm.stop()
@@ -1376,8 +1328,6 @@ export default function Fase3({ onClose, onFinish }) {
   const coachCtrl = useCoach(String(m.kind) + idx, m.coach)
   const stars = mistakes === 0 ? 3 : mistakes <= 3 ? 2 : 1
 
-  // Conclusão garantida: o app é avisado mesmo se a pessoa sair pelo X, pelo voltar do
-  // aparelho ou no epílogo. Antes só o botão final da tela de resultado registrava a fase.
   const reported = useRef(false)
   const latest = useRef({})
   latest.current = { done: finished, mistakes, stars, onFinish }
@@ -1434,7 +1384,7 @@ export default function Fase3({ onClose, onFinish }) {
   function start() {
     tap()
     setStarted(true)
-    bgm.start() // mantém a música tocando durante a partida
+    bgm.start()
     music.start()
   }
  
@@ -1623,9 +1573,6 @@ function Result({ stars, mistakes, onDone, insets }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  ESTILOS                                                            */
-/* ------------------------------------------------------------------ */
 const makeStyles = () => StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, gap: 8 },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -1644,7 +1591,6 @@ const makeStyles = () => StyleSheet.create({
   feedback: { paddingHorizontal: 16, paddingTop: 14, backgroundColor: C.successSoft, borderTopWidth: 2, borderTopColor: C.successLine },
 })
 
-// Estilos refeitos quando o tema muda (tamanho do texto, alto contraste, escuro...).
 let s = makeStyles()
 const styleCache = new WeakMap()
 function applyTheme(t) {

@@ -9,7 +9,7 @@ import { emptyMemory, mastered, chooseQuestion, recordAttempt, eligible } from '
 import { buildRunCommit, createRunCommitter } from '../lib/semRede/commit.js'
 import { createRepository } from '../lib/semRede/storage.js'
 
-const rewardFor=()=>12 // Test fixture only, NOT an app reward policy.
+const rewardFor=()=>12
 const q=id=>BANK.find(q=>q.id===id)
 const independent=()=>({recent:[true,true,true],independentIds:['a','b','c'],attempts:3,mistakes:0})
 function correctAnswer(question) {return question.solution??question.answer}

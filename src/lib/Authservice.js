@@ -1,12 +1,4 @@
-/**
- * authApi sobre Firebase Auth + Firestore.
- * Firebase Auth exige e-mail; o app usa @usuário, então o e-mail é sintético
- * (handle@users.poema.app) e NUNCA é mostrado ao usuário.
- *
- * Firestore:
- *   handles/{handle}          { uid }         → garante @ único (leitura pública só por get)
- *   users/{uid}               perfil + status ('active' | 'pending_guardian')
- */
+
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -16,12 +8,11 @@ import {
 } from 'firebase/auth'
 import { doc, getDoc, writeBatch, serverTimestamp } from 'firebase/firestore'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { auth, db } from './firebase' // ajuste o caminho se o firebase.js estiver em outro lugar
+import { auth, db } from './firebase' 
 
 const CACHE_KEY = 'auth:accountCache'
 const EMAIL_DOMAIN = 'users.poema.app'
 
-// '.' não é seguro na parte local do e-mail; '-' não existe no regex de @, então não há colisão.
 const emailFor = (handle) => `${handle.replace(/\./g, '-')}@${EMAIL_DOMAIN}`
 
 const err = (code, cause) => Object.assign(new Error(code), { code, cause })
@@ -50,7 +41,6 @@ function mapAuthError(e) {
   }
 }
 
-/** Só o que o app precisa. Nunca inclui e-mail do responsável. */
 function toAccount(p) {
   return {
     uid: p.uid,
@@ -71,7 +61,7 @@ async function loadProfile(uid) {
 
 const waitFirstAuthState = () =>
   new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(auth.currentUser), 8000) // nunca trava o carregamento
+    const timer = setTimeout(() => resolve(auth.currentUser), 8000) 
     const off = onAuthStateChanged(auth, (u) => {
       clearTimeout(timer)
       off()
@@ -108,7 +98,6 @@ export const authApi = {
       createdAt: serverTimestamp(),
     }
     try {
-      // Atômico: se o @ já existe em handles/, nada é gravado.
       const batch = writeBatch(db)
       batch.set(doc(db, 'handles', p.handle), { uid })
       batch.set(doc(db, 'users', uid), profile)
@@ -116,7 +105,6 @@ export const authApi = {
     } catch (e) {
       try { await deleteUser(cred.user) } catch (_) {}
       if (e?.code === 'permission-denied') {
-        // Ou o @ já existe, ou as regras do Firestore não estão publicadas. Confere de verdade.
         try {
           const taken = (await getDoc(doc(db, 'handles', p.handle))).exists()
           throw err(taken ? 'HANDLE_TAKEN' : 'RULES', e)
@@ -128,7 +116,7 @@ export const authApi = {
     }
 
     if (status === 'pending_guardian') {
-      await fbSignOut(auth) // conta só ativa após confirmação do responsável
+      await fbSignOut(auth) 
       return { status, account: null }
     }
     const account = toAccount(profile)
@@ -157,7 +145,6 @@ export const authApi = {
     return { status: 'active', account }
   },
 
-  /** Chamado no carregamento: espera o Firebase restaurar a sessão salva. */
   async restoreSession() {
     const user = await waitFirstAuthState()
     if (!user) {
@@ -174,7 +161,6 @@ export const authApi = {
       AsyncStorage.setItem(CACHE_KEY, JSON.stringify(account)).catch(() => {})
       return account
     } catch (e) {
-      // Offline: usa o último perfil conhecido deste mesmo usuário.
       try {
         const cached = JSON.parse((await AsyncStorage.getItem(CACHE_KEY)) || 'null')
         if (cached?.uid === user.uid) return cached
@@ -189,5 +175,4 @@ export const authApi = {
   },
 }
 
-/** Para o Root reagir a sessão expirada / usuário removido. */
 export const onAuthChanged = (cb) => onAuthStateChanged(auth, cb)

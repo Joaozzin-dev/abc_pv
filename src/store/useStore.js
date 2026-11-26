@@ -1,33 +1,34 @@
-/**
- * Store global (Zustand).
- * Export nomeado:  import { useStore } from './store/useStore'
- *
- * Instale se precisar:
- *   npx expo install zustand
- */
+
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { createGuardedStorage } from '../lib/guardedStorage.js'
+import { normalizeLearnerState } from '../activities/adaptive/evidenceModel.js'
 
 export const useStore = create(
   persist(
     (set, get) => ({
-      // ── navegação ──────────────────────────────────────────
-      screen: 'jornada', // jornada | ranking | perfil | vale | fase1…fase4
+      screen: 'jornada',
       setScreen: (screen) => set({ screen }),
 
-      // ── vale do silêncio ───────────────────────────────────
+      activityId: null,
+      setActivityId: (activityId) => set({ activityId }),
+
+      learnerAdaptive: null,
+      setLearnerAdaptive: (learnerAdaptive) => set({ learnerAdaptive }),
+      adaptiveAttemptKeys: {},
+      markAdaptiveAttemptKey: (key) =>
+        set({ adaptiveAttemptKeys: { ...get().adaptiveAttemptKeys, [key]: true } }),
+
+
       valeId: 'vale1',
       setValeId: (valeId) => set({ valeId }),
 
-      // ── progresso da jornada ───────────────────────────────
-      // { fase1: { done, stars, mistakes }, vale1: { bestScore, bestTimeMs, runs }, ... }
       progress: {},
       setProgress: (progress) => set({ progress }),
       patchProgress: (partial) =>
         set({ progress: { ...get().progress, ...partial } }),
 
-      /** Marca uma fase oficial como concluída (melhor resultado). */
       finishPhase: (faseId, { stars = 1, mistakes = 0 } = {}) => {
         const prev = get().progress[faseId]
         const next = { done: true, stars, mistakes, doneAt: new Date().toISOString() }
@@ -43,25 +44,25 @@ export const useStore = create(
         })
       },
 
-      // ── perfil ─────────────────────────────────────────────
       displayName: 'Dev júnior',
       setDisplayName: (displayName) => set({ displayName }),
 
       avatarId: 'dev',
       setAvatarId: (avatarId) => set({ avatarId }),
 
-      // ── som ────────────────────────────────────────────────
       soundEnabled: true,
       setSoundEnabled: (soundEnabled) => set({ soundEnabled: !!soundEnabled }),
 
-      // ── auth opcional ──────────────────────────────────────
       user: null,
       setUser: (user) => set({ user }),
     }),
     {
       name: 'loja-tonho-store',
-      storage: createJSONStorage(() => AsyncStorage),
-      // não persistir funções — só dados
+      storage: createJSONStorage(() => createGuardedStorage(AsyncStorage)),
+      onRehydrateStorage: () => (state, error) => {
+        if (error || !state) return
+        useStore.setState({ learnerAdaptive: normalizeLearnerState(state.learnerAdaptive) })
+      },
       partialize: (s) => ({
         screen: s.screen === 'vale' || String(s.screen).startsWith('fase') ? 'jornada' : s.screen,
         progress: s.progress,
@@ -69,6 +70,7 @@ export const useStore = create(
         avatarId: s.avatarId,
         soundEnabled: s.soundEnabled,
         valeId: s.valeId,
+        learnerAdaptive: s.learnerAdaptive,
       }),
     }
   )

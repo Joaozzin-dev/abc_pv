@@ -1,11 +1,7 @@
 
 
-/* ======================================================================== */
-/* 1. PALETAS DE TEMA                                                        */
-/* ======================================================================== */
 
 export const LIGHT = {
-  // Base
   bg: '#F5EED2',
   bgDeep: '#E8DFC0',
   card: '#FFFAEB',
@@ -14,17 +10,20 @@ export const LIGHT = {
   bannerEdge: '#0B171B',
   ink: '#132228',
   inkSoft: '#344B4D',
-  muted: '#586965',
+  muted: '#4F615D',
   line: '#D3CBAF',
   track: '#82968A',
 
-  // Marca
   primary: '#39745D',
   primaryDark: '#285641',
   onPrimary: '#FFFFFF',
   progress: '#EBAE29',
 
-  // Semânticas
+  phaseAccent: '#B53604',
+  phaseAccentSoft: '#FDE8DE',
+  phaseAccentDark: '#8C2A03',
+  phaseAccentInk: '#8C2A03',
+
   success: '#23845B',
   successDark: '#176342',
   successInk: '#176342',
@@ -48,7 +47,6 @@ export const LIGHT = {
   blueInk: '#185D78',
   blueSoft: '#DCEEF4',
 
-  // Categorias
   violet: '#7665A8',
   violetDark: '#554783',
   violetInk: '#554783',
@@ -62,18 +60,15 @@ export const LIGHT = {
 
   yellow: '#EBAE29',
 
-  // Bloqueado / desabilitado
   lockFace: '#EAE3CC',
   lockEdge: '#D3CBAF',
   lockIcon: '#78847B',
   lockCard: '#F9F3DE',
 
-  // Modais
   scrim: '#f5f1f166',
 }
 
 export const DARK = {
-  // Base
   bg: '#132228',
   bgDeep: '#0D191E',
   card: '#1D3035',
@@ -86,13 +81,16 @@ export const DARK = {
   line: '#3A504F',
   track: '#637C72',
 
-  // Marca
-  primary: '#589C80',
+  primary: '#66AD91',
   primaryDark: '#39745D',
   onPrimary: '#0D1917',
   progress: '#EBAE29',
 
-  // Semânticas
+  phaseAccent: '#F07A4D',
+  phaseAccentSoft: '#3D231A',
+  phaseAccentDark: '#B53604',
+  phaseAccentInk: '#FFA983',
+
   success: '#589C80',
   successDark: '#39745D',
   successInk: '#8DD5B2',
@@ -116,7 +114,6 @@ export const DARK = {
   blueInk: '#92D9EE',
   blueSoft: '#1C3843',
 
-  // Categorias
   violet: '#B6A5ED',
   violetDark: '#8975C9',
   violetInk: '#D1C4FF',
@@ -130,20 +127,15 @@ export const DARK = {
 
   yellow: '#F5C95B',
 
-  // Bloqueado / desabilitado
   lockFace: '#24363A',
   lockEdge: '#3A504F',
   lockIcon: '#91A39A',
   lockCard: '#1A2B30',
 
-  // Modais
   scrim: '#000000AA',
 }
 
-/**
- * Alto contraste: preto e branco, amarelo e ciano.
- * Mantido independente da identidade visual normal.
- */
+
 export const CONTRAST = {
   bg: '#000000',
   bgDeep: '#1A1A1A',
@@ -161,6 +153,11 @@ export const CONTRAST = {
   primaryDark: '#B3A100',
   onPrimary: '#000000',
   progress: '#00E5FF',
+
+  phaseAccent: '#FFB020',
+  phaseAccentSoft: '#241800',
+  phaseAccentDark: '#B87800',
+  phaseAccentInk: '#FFCC66',
 
   success: '#00E676',
   successDark: '#00A152',
@@ -212,7 +209,6 @@ export const PALETTES = {
   contrast: CONTRAST,
 }
 
-/** Escolhe a paleta do tema ativo. */
 export function resolveTheme({
   dark = false,
   highContrast = false,
@@ -226,19 +222,14 @@ export function resolveTheme({
     : { id: 'light', dark: false, c: LIGHT }
 }
 
-/* ======================================================================== */
-/* 2. CORES FIXAS                                                            */
-/* ======================================================================== */
 
 export const FIXED = {
   white: '#FFFFFF',
   tile: '#FEFEFE',
 
-  // Medalhas
   medalSilver: '#B8C0CC',
   medalBronze: '#D9894B',
 
-  // Editor de código e terminal
   code: '#132228',
   codeRow: '#1D3035',
   codeLine: '#344B4D',
@@ -257,7 +248,6 @@ export const FIXED = {
   screenOn: '#0D191E',
   screenOff: '#24363A',
 
-  // Realce de sintaxe
   synString: '#8DD5B2',
   synKeyword: '#F5C95B',
   synNumber: '#EBAE29',
@@ -266,7 +256,6 @@ export const FIXED = {
   synOperator: '#F29AB8',
   synComment: '#91A39A',
 
-  // Ilustrações
   mockBar: '#F5EED2',
   swatchLight: '#B5B5B5',
   swatchMid: '#8A8A8A',
@@ -287,7 +276,6 @@ export const FIXED = {
   inkTone: '#6B7770',
 }
 
-/** Cores das pessoas das cenas das fases. */
 export const PERSON_COLORS = {
   chefe: { skin: '#F2C39B', hair: '#3A2A1E' },
   catia: { skin: '#C98B5E', hair: '#132228' },
@@ -302,7 +290,6 @@ export const PERSON_COLORS = {
   tie: '#7A3B2E',
 }
 
-/** Personagens do perfil. */
 export const CHARACTER_COLORS = {
   dragao: {
     bg: '#DCEFC1',
@@ -364,21 +351,15 @@ export const CHARACTER_COLORS = {
     body: '#FFD7B5',
   },
 
-  // Detalhes comuns
   cheek: '#FF8FA3',
   mouth: '#7A2E3A',
   glassRim: 'rgba(255,255,255,0.9)',
   glassFill: 'rgba(170,215,255,0.28)',
 }
 
-/* ======================================================================== */
-/* 3. C — PALETA DE AUTORIA                                                  */
-/* ======================================================================== */
 
-/** Valores do tema claro + cores fixas. */
 export const C = { ...LIGHT, ...FIXED }
 
-/* ---- Remapeamento pelo themedRN ---- */
 
 const HUES = [
   'success',
@@ -389,7 +370,6 @@ const HUES = [
   'pink',
 ]
 
-/** Fundos e bordas: token -> chave da paleta ativa. */
 export const REMAP_FILL = [
   'bg',
   'bgDeep',
@@ -399,6 +379,8 @@ export const REMAP_FILL = [
   'primary',
   'primaryDark',
   'progress',
+  'phaseAccent',
+  'phaseAccentSoft',
   'lockFace',
   'lockEdge',
   'lockCard',
@@ -414,11 +396,12 @@ export const REMAP_FILL = [
   'yellow',
 ].filter((k) => k in C)
 
-/** Texto e ícones: token -> chave da paleta ativa. */
 export const REMAP_TEXT = [
   'ink',
   'inkSoft',
   'muted',
+  'phaseAccent',
+  'phaseAccentDark',
   'onPrimary',
   'lockIcon',
   'yellow',
@@ -428,15 +411,11 @@ export const REMAP_TEXT = [
   ]),
 ]
 
-/** Em temas escuros, hueDark vira hueInk quando disponível. */
 export const textKeyFor = (key) =>
   key.endsWith('Dark')
     ? key.replace('Dark', 'Ink')
     : key
 
-/* ======================================================================== */
-/* 4. DADOS VISUAIS                                                          */
-/* ======================================================================== */
 
 export const NEUTRAL = '#82968A'
 

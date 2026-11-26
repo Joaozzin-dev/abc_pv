@@ -1,19 +1,4 @@
-/**
- * Camada social: perfil público, "ativos agora" e feed de conquistas automáticas.
- *
- *   publicProfiles/{uid}  cartão público (nome, @, estrelas, recordes, última atividade)
- *   feed/{postId}         conquistas: 'stars3' | 'record' | 'vale_record'
- *
- * Só entra no feed quem é ADULTO e ligou "perfil visível" (canPublish). A postagem é automática:
- * o watcher compara o progresso antes/depois e enfileira cada conquista (id determinístico).
- *
- * Tudo vem direto do Firebase e vai direto para o Firebase. Nada é guardado na memória do
- * aparelho por este arquivo (sem AsyncStorage, sem fila local, sem cache em disco):
- *  - Duplicata de conquista é checada no servidor (getDoc + id determinístico).
- *  - Perfil que deveria estar privado mas ainda existe no servidor é apagado ao abrir o app.
- *  - Ranking e "eu" do ranking são lidos do Firestore (users/{uid}/state/main), não do aparelho.
- *  - useFeed: paginação, polling pausado em segundo plano e sem corrida entre requisições.
- */
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import {
@@ -38,24 +23,21 @@ import { useStore } from '../store/useStore'
 import { CHAPTERS, totalStars } from './unlocks'
 import { totalXp } from './xp'
 
-export const ONLINE_MS = 5 * 60 * 1000 // "online agora" = visto nos últimos 5 min
-export const ACTIVE_MS = 2 * 60 * 60 * 1000 // lista de ativos = vistos nas últimas 2 horas
+export const ONLINE_MS = 5 * 60 * 1000
+export const ACTIVE_MS = 2 * 60 * 60 * 1000
 export const FEED_PAGE = 20
 export const FEED_MAX = 100
 export const ACTIVE_LIMIT = 30
 const HEARTBEAT_MS = 2 * 60 * 1000
-const RECORD_GAIN = 0.9 // novo recorde = pelo menos 10% mais rápido que o seu melhor
+const RECORD_GAIN = 0.9
 const KINDS = new Set(['stars3', 'record', 'vale_record'])
 
 const int = (n) => Math.max(0, Math.round(Number(n) || 0))
 const codeOf = (e) => e?.code || e?.message || String(e)
 const swallow = () => {}
 
-/** Regra de privacidade: só adulto com perfil visível aparece/posta. (Espelha firestore.rules) */
 export const canPublish = (acc) => !!acc?.uid && acc.profilePublic === true && acc.ageBand === '18plus'
 
-/* ---------- perfil público ---------- */
-/** Números públicos calculados do progresso (mesmas funções do Perfil, então batem com o que a pessoa vê). */
 export function buildStats(p = {}) {
   return {
     stars: int(totalStars(p)),
@@ -68,11 +50,7 @@ export function buildStats(p = {}) {
   }
 }
 
-/**
- * Publica/atualiza o cartão público.
- * - Sempre grava scores como número (mesmo 0), para o orderBy do ranking não excluir o doc.
- * - Usa merge: true para não apagar campos se a regra bloquear algum (ex.: xp em regras antigas).
- */
+
 export async function publishProfile(progress) {
   const st = useStore.getState()
   const acc = st.account
@@ -94,7 +72,6 @@ export async function publishProfile(progress) {
   try {
     await setDoc(ref, data, { merge: true })
   } catch (e) {
-    // regras antigas que não conhecem o campo `xp`: publica o resto
     if (e?.code === 'permission-denied') {
       const { xp, ...rest } = data
       try {
@@ -110,9 +87,8 @@ export async function publishProfile(progress) {
   }
 }
 
-/** Ao deixar o perfil privado: some dos "ativos" e apaga as próprias postagens. Lança erro se algo ficou. */
 export async function withdrawPublic(uid) {
-  await deleteDoc(doc(db, 'publicProfiles', uid)) // erro sobe: o perfil ainda estaria público
+  await deleteDoc(doc(db, 'publicProfiles', uid))
   for (let round = 0; round < 10; round++) {
     const snap = await getDocs(query(collection(db, 'feed'), where('uid', '==', uid), limit(400)))
     if (snap.empty) break
@@ -123,13 +99,10 @@ export async function withdrawPublic(uid) {
   }
 }
 
-/* ---------- conquistas (gravadas direto no Firebase) ---------- */
 const achId = (uid, a) => [uid, a.kind, a.itemId, a.kind === 'stars3' ? '3' : `${int(a.score)}_${int(a.timeMs)}`].join('_')
 
-/* ids já confirmados no servidor nesta sessão (só memória do app): evita reler à toa */
 const posted = new Set()
 
-/** 'ok' | 'dup' (já existe) | 'drop' (não pode postar) | 'error' */
 async function sendPost(a) {
   if (posted.has(a.id)) return 'dup'
   const st = useStore.getState()
@@ -142,7 +115,6 @@ async function sendPost(a) {
       return 'dup'
     }
   } catch {
-    /* leitura negada/sem rede: tenta gravar mesmo assim */
   }
   const data = {
     uid: acc.uid,
@@ -162,7 +134,6 @@ async function sendPost(a) {
     posted.add(a.id)
     return 'ok'
   } catch (e) {
-    // Não trate permission-denied como "já existe": pode ser regra real (menor/privado)
     if (e?.code === 'permission-denied') {
       console.warn('[feed] post negado (regra):', codeOf(e))
       return 'drop'
@@ -178,8 +149,6 @@ function postAchievement(a) {
   return sendPost({ ...a, id: achId(acc.uid, a), uid: acc.uid })
 }
 
-/* ---------- detecção de conquistas ---------- */
-/** Guarda o melhor tempo da fase (chamado pelo Root ao concluir). Menor é melhor. */
 export function recordPhaseTime(id, ms) {
   if (!id || !ms) return
   useStore.setState((s) => {
@@ -203,7 +172,7 @@ function detect(prev, cur) {
   for (const id of ['vale1', 'vale2']) {
     const a = prev?.[id] || {}
     const b = cur?.[id] || {}
-    if (!a.bestScore || !b.bestScore) continue // primeira partida não é "recorde"
+    if (!a.bestScore || !b.bestScore) continue
     const more = b.bestScore > a.bestScore
     const faster = b.bestScore === a.bestScore && a.bestTimeMs && b.bestTimeMs && b.bestTimeMs < a.bestTimeMs
     if (more || faster) out.push({ kind: 'vale_record', itemId: id, score: b.bestScore, timeMs: b.bestTimeMs })
@@ -211,7 +180,6 @@ function detect(prev, cur) {
   return out
 }
 
-/** Posta as conquistas que a pessoa JÁ tem (idempotente: o servidor ignora as que já existem). */
 export async function backfillAchievements() {
   const p = useStore.getState().progress || {}
   let n = 0
@@ -224,7 +192,6 @@ export async function backfillAchievements() {
   return n
 }
 
-/** O servidor é a verdade: alinha o que o app mostra com users/{uid}. */
 async function syncFlags() {
   const acc = useStore.getState().account
   if (!acc?.uid) return
@@ -238,7 +205,6 @@ async function syncFlags() {
   }
 }
 
-/** Força uma sincronização completa (perfil + conquistas pendentes). */
 export async function republishAll() {
   await syncFlags()
   if (!canPublish(useStore.getState().account)) return
@@ -246,7 +212,6 @@ export async function republishAll() {
   await backfillAchievements()
 }
 
-/* ---------- ciclo de vida ---------- */
 let S = null
 let gen = 0
 
@@ -261,7 +226,6 @@ export function stopSocial() {
   S = null
 }
 
-/** Chamar DEPOIS do pull do progresso (senão o que veio da nuvem viraria "conquista nova"). */
 export function startSocial() {
   stopSocial()
   const me = gen
@@ -273,17 +237,17 @@ export function startSocial() {
 
   s.unsub = useStore.subscribe(() => {
     const ref = useStore.getState().progress
-    if (ref === lastRef) return // mudou só outra coisa (som, nome...)
+    if (ref === lastRef) return
     lastRef = ref
     clearTimeout(s.timer)
     s.timer = setTimeout(() => {
       const cur = snap()
       const found = detect(s.base, cur)
       s.base = cur
-      if (canPublish(useStore.getState().account)) publishProfile(cur).catch(swallow) // estrelas/acertos em dia
+      if (canPublish(useStore.getState().account)) publishProfile(cur).catch(swallow)
       found.forEach(postAchievement)
-      backfillAchievements().catch(swallow) // confere TODAS as fases com 3 estrelas, não só a diferença desta vez
-    }, 600) // junta as várias atualizações de uma mesma conclusão
+      backfillAchievements().catch(swallow)
+    }, 600)
   })
 
   const beat = async () => {
@@ -292,7 +256,7 @@ export function startSocial() {
     try {
       await updateDoc(doc(db, 'publicProfiles', acc.uid), { lastSeenAt: serverTimestamp() })
     } catch (e) {
-      if (e?.code === 'not-found') await publishProfile().catch(swallow) // perfil foi apagado: recria
+      if (e?.code === 'not-found') await publishProfile().catch(swallow)
     }
   }
 
@@ -302,11 +266,9 @@ export function startSocial() {
     const acc = useStore.getState().account
     if (!acc?.uid) return
     if (!canPublish(acc)) {
-      // privado/menor: se ainda sobrou perfil público no servidor, apaga (o servidor é a verdade)
       try {
         if ((await getDoc(doc(db, 'publicProfiles', acc.uid))).exists()) await withdrawPublic(acc.uid)
       } catch {
-        /* sem rede: tenta na próxima abertura */
       }
       return
     }
@@ -319,15 +281,12 @@ export function startSocial() {
   s.app = AppState.addEventListener('change', (st) => st === 'active' && beat())
 }
 
-/* ---------- leitura (para o Ranking › Feed) ---------- */
 const ms = (t) => (t?.toMillis ? t.toMillis() : Date.now())
 const validPost = (p) => !!p.uid && KINDS.has(p.kind)
 
-/* Perfil atual de cada autor (cache de 5 min): se a pessoa trocar de personagem, as postagens antigas acompanham. */
 const profCache = new Map()
 const PROF_TTL = 5 * 60 * 1000
 
-/** Invalida o cache de um perfil (chamar ao abrir o modal de perfil). */
 export function invalidateProfileCache(uid) {
   if (uid) profCache.delete(uid)
 }
@@ -341,7 +300,6 @@ async function withFreshProfiles(items) {
         const d = await getDoc(doc(db, 'publicProfiles', uid))
         profCache.set(uid, { at: now, data: d.exists() ? d.data() : null })
       } catch {
-        /* sem rede: fica com o que a postagem já tem */
       }
     })
   )
@@ -354,7 +312,6 @@ async function withFreshProfiles(items) {
           name: c.name || p.name,
           handle: c.handle || p.handle,
           institution: c.institution ?? p.institution,
-          // alinha estrelas/fases com o cartão público atual
           stars: c.stars != null ? int(c.stars) : p.stars,
           done: c.done != null ? int(c.done) : p.done,
         }
@@ -362,7 +319,6 @@ async function withFreshProfiles(items) {
   })
 }
 
-/** Uma página do feed. `after` = cursor (último doc da página anterior). */
 export async function fetchFeedPage(after = null, n = FEED_PAGE) {
   const base = [collection(db, 'feed'), orderBy('createdAt', 'desc')]
   const q = after ? query(...base, startAfter(after), limit(n)) : query(...base, limit(n))
@@ -397,13 +353,7 @@ export async function fetchActive(n = ACTIVE_LIMIT) {
     .filter((p) => p.uid && p.name)
 }
 
-/* ---------- ranking por acertos ---------- */
-/**
- * Melhores de cada Speed Run entre os perfis públicos (união dos dois rankings).
- * - Normaliza scores para number (evita divergência com o perfil).
- * - Se a query por score vier vazia/pobre, completa com quem esteve ativo recentemente
- *   (perfis públicos antigos sem vale1Score/vale2Score ainda aparecem).
- */
+
 export async function fetchLeaderboard(n = 50) {
   const col = collection(db, 'publicProfiles')
   const map = new Map()
@@ -421,7 +371,6 @@ export async function fetchLeaderboard(n = 50) {
     sn.docs.forEach((d) => map.set(d.id, { id: d.id, ...d.data() }))
   })
 
-  // Se veio pouco, completa com ativos recentes (~1 dia)
   if (map.size < 10) {
     try {
       const since = Timestamp.fromMillis(Date.now() - ACTIVE_MS * 12)
@@ -449,13 +398,7 @@ export async function fetchLeaderboard(n = 50) {
     .filter((p) => p.uid && p.name)
 }
 
-/**
- * Ordena por ACERTOS (maior primeiro). XP só desempata; depois menor tempo.
- * mode: 'liga' (Plantão + Sem rede somados) | 'vale1' | 'vale2'.
- *
- * Só entra quem tem score > 0 (jogou a Speed Run). O "me" só aparece se
- * também tiver acertos — quem ainda não liberou/jogou o plantão não entra na lista.
- */
+
 export function rankPlayers(players, me, mode = 'liga') {
   const score = (p) =>
     mode === 'vale1' ? int(p.vale1Score) : mode === 'vale2' ? int(p.vale2Score) : int(p.vale1Score) + int(p.vale2Score)
@@ -464,7 +407,6 @@ export function rankPlayers(players, me, mode = 'liga') {
     return t > 0 ? t : Infinity
   }
   const list = players.filter((p) => !me || p.uid !== me.uid)
-  // Só injeta "você" se já tiver acertos na modalidade (senão polui o ranking com 0)
   if (me && score(me) > 0) list.push({ ...me, me: true })
   return list
     .map((p) => ({ ...p, score: score(p), xp: int(p.xp), timeMs: time(p) }))
@@ -478,7 +420,6 @@ export function rankPlayers(players, me, mode = 'liga') {
     )
 }
 
-/** Seus dados, lidos do Firebase (users/{uid}/state/main), nunca da memória do aparelho. */
 export async function fetchMyCloud(uid) {
   const d = await getDoc(doc(db, 'users', uid, 'state', 'main'))
   const c = d.exists() ? d.data() : {}
@@ -486,7 +427,6 @@ export async function fetchMyCloud(uid) {
   return { progress, name: c.displayName, avatarId: c.avatarId, stats: buildStats(progress) }
 }
 
-/** Ranking real + você, tudo do Firebase, atualizado sozinho com o app aberto. */
 export function useLeaderboard(uid, autoMs = 60000) {
   const [st, setSt] = useState({ players: [], mine: null, loading: true, error: null })
   const req = useRef(0)
@@ -514,10 +454,7 @@ export function useLeaderboard(uid, autoMs = 60000) {
   return { ...st, reload }
 }
 
-/**
- * Feed + ativos. Atualiza sozinho (só com o app aberto), pagina ao rolar e nunca deixa uma
- * resposta antiga sobrescrever uma mais nova. Se uma atualização falha, mantém o que já tinha.
- */
+
 export function useFeed(autoMs = 60000) {
   const init = { posts: [], active: [], loading: true, loadingMore: false, hasMore: false, error: null }
   const [st, setSt] = useState(init)
@@ -538,7 +475,6 @@ export function useFeed(autoMs = 60000) {
       const [page, active] = await Promise.all([fetchFeedPage(), fetchActive()])
       if (!alive.current || id !== req.current) return
       const prev = ref.current
-      // a 1ª página é a verdade; páginas mais antigas que o usuário já carregou ficam
       const edge = page.items.length ? page.items[page.items.length - 1].createdMs : Infinity
       const older = page.hasMore ? prev.posts.filter((p) => p.createdMs < edge) : []
       if (older.length === 0) cursor.current = page.cursor
@@ -600,7 +536,6 @@ export function usePublicProfile(uid) {
     }
     let alive = true
     setSt({ profile: null, loading: true })
-    // sempre busca fresco ao abrir (evita divergência com lista de ativos)
     invalidateProfileCache(uid)
     getDoc(doc(db, 'publicProfiles', uid))
       .then((d) => {

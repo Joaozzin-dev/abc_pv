@@ -1,10 +1,7 @@
-/**
- * Root — Carregamento → Login (obrigatório) → rotas (ver appRoutes.js).
- * Firebase: sessão restaurada no boot, progresso sincronizado em segundo plano,
- * e logout automático se a sessão expirar.
- */
-import { useEffect, useState } from 'react'
-import { View, Text, Pressable, StyleSheet, Platform, Linking } from 'react-native'
+
+import { useEffect, useRef, useState } from 'react'
+import { BackHandler, View, Text, StyleSheet, Platform, Linking } from 'react-native'
+import { Pressable } from './lib/Press'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useStore } from './store/useStore'
@@ -13,23 +10,23 @@ import { ROUTES, TABS, DEFAULT_ROUTE, isRoute, isFullscreen, canOpen, screenFrom
 import { onAuthChanged } from './lib/Authservice'
 import { sfx } from './lib/sounds'
 import { startSocial, stopSocial, recordPhaseTime } from './lib/social'
-import { installFeedback, setHapticsEnabled } from './lib/feedback'
+import { installFeedback } from './lib/feedback'
 import { setReduceMotion } from './lib/motion'
+import { buzz } from './lib/haptics'
+import ExitDialog from './components/ExitDialog'
 import { setCurrentTheme, themeSignature } from './lib/themedRN'
 import { C } from './lib/colors'
 import { startCloudSync, flushCloudSync, clearLocalUserData } from './lib/cloud'
 import { startTracking, stopTracking, trackScreen, track, phaseStart, phaseEnd, phaseOpen } from './lib/analytics'
 
-// Escreve direto no store (funciona mesmo que ele não tenha uma ação setAccount).
 const setAccount = (account) => useStore.setState({ account })
 
-installFeedback() // sons do app passam a vibrar junto (uma vez só)
+installFeedback()
 
 import { useTheme, loadSettings } from './screens/ProfileScreen'
 import LoginScreen, { authApi } from './screens/login'
 import LoadingScreen, { useAppBootstrap } from './screens/LoadingScreen'
 
-/* Tarefas REAIS de inicialização (o carregamento só termina quando todas acabam). */
 const BOOT_TASKS = [
   { label: 'Ajustando suas preferências', optional: true, run: loadSettings },
   {
@@ -45,7 +42,6 @@ const BOOT_TASKS = [
     weight: 2,
     optional: true,
     run: async () => {
-      // Firebase é a fonte da verdade: sem sessão válida, limpa conta "fantasma" persistida.
       const account = await authApi.restoreSession()
       setAccount(account || null)
     },
@@ -57,16 +53,18 @@ export default function Root() {
   const setScreen = useStore((s) => s.setScreen)
   const finishPhase = useStore((s) => s.finishPhase)
   const soundEnabled = useStore((s) => s.soundEnabled)
-  const hapticsEnabled = useStore((s) => s.hapticsEnabled)
   const account = useStore((s) => s.account)
   const progress = useStore((s) => s.progress)
   const valeId = useStore((s) => s.valeId)
   const insets = useSafeAreaInsets()
   const t = useTheme()
-  setCurrentTheme(t) // telas e componentes temáticos leem o tema atual a partir daqui
+  setCurrentTheme(t)
 
   const boot = useAppBootstrap(BOOT_TASKS)
   const [booted, setBooted] = useState(false)
+  const [exitAsk, setExitAsk] = useState(false)
+  const bootedRef = useRef(false)
+  bootedRef.current = booted
   const uid = account?.uid
 
   useEffect(() => {
@@ -74,22 +72,34 @@ export default function Root() {
   }, [soundEnabled])
 
   useEffect(() => {
-    setHapticsEnabled(hapticsEnabled !== false)
-  }, [hapticsEnabled])
+    const ask = () => {
+      buzz.warning()
+      setExitAsk(true)
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const st = useStore.getState()
+      const cur = st.screen || DEFAULT_ROUTE
+      if (!bootedRef.current || !st.account || cur === DEFAULT_ROUTE) {
+        ask()
+        return true
+      }
+      if (phaseOpen(cur)) phaseEnd(cur, 'close')
+      st.setScreen?.(DEFAULT_ROUTE)
+      return true
+    })
+    return () => sub.remove()
+  }, [])
 
-  // "Reduzir movimento" do Perfil vale para o app inteiro.
   useEffect(() => {
     setReduceMotion(!!t.reduce)
   }, [t.reduce])
 
-  // Rota desconhecida ou bloqueada → Jornada.
   useEffect(() => {
     if (!booted) return
     const ok = isRoute(screen) ? canOpen(screen, progress, valeId) : ['splash', 'login', 'terms', 'map'].includes(screen)
     if (!ok) setScreen?.(DEFAULT_ROUTE)
   }, [booted, screen, progress, valeId])
 
-  // Firestore: baixa/mescla o progresso e salva automaticamente enquanto houver conta.
   useEffect(() => {
     if (!booted || !uid) return
     let alive = true
@@ -100,7 +110,7 @@ export default function Root() {
         s()
         stopSocial()
       }
-      startSocial() // feed/ativos: só depois do progresso baixado
+      startSocial()
     })
     return () => {
       alive = false
@@ -108,7 +118,6 @@ export default function Root() {
     }
   }, [booted, uid])
 
-  // Telemetria: uma sessão por abertura do app, enquanto houver conta.
   useEffect(() => {
     if (!booted || !uid) return
     startTracking(account)
@@ -117,7 +126,6 @@ export default function Root() {
     }
   }, [booted, uid])
 
-  // Tempo por tela e por fase.
   const [prevScreen, setPrevScreen] = useState(null)
   useEffect(() => {
     if (!booted || !uid) return
@@ -127,7 +135,6 @@ export default function Root() {
     setPrevScreen(screen)
   }, [booted, uid, screen])
 
-  // Sessão expirada / usuário removido no Firebase → volta pro login.
   useEffect(() => {
     if (!booted) return
     return onAuthChanged((user) => {
@@ -135,7 +142,6 @@ export default function Root() {
     })
   }, [booted])
 
-  // Deep links (poema://fase2, .../ranking). Só depois do login.
   useEffect(() => {
     if (!booted || !uid) return
     const go = (url) => {
@@ -147,27 +153,41 @@ export default function Root() {
     return () => sub.remove()
   }, [booted, uid])
 
+  const exitDialog = (
+    <ExitDialog visible={exitAsk} onStay={() => setExitAsk(false)} onExit={() => BackHandler.exitApp()} />
+  )
+
   if (!booted) {
     return (
+      <View style={styles.root}>
       <LoadingScreen
         status={boot.label}
+        progress={boot.progress}
         ready={boot.ready}
         error={boot.error}
         onRetry={boot.retry}
         onFinish={() => {
-          setScreen?.(DEFAULT_ROUTE) // sempre abre no menu (Jornada), qualquer que tenha sido a última tela
+          setScreen?.(DEFAULT_ROUTE)
           setBooted(true)
         }}
       />
+      {exitDialog}
+      </View>
     )
   }
 
-  // Conta obrigatória: sem conta, só a tela de entrada aparece.
   if (!account) {
-    return <LoginScreen onAuthenticated={(res) => {
-          if (res?.account) setAccount(res.account)
-          setScreen?.(DEFAULT_ROUTE)
-        }} />
+    return (
+      <View style={styles.root}>
+        <LoginScreen
+          onAuthenticated={(res) => {
+            if (res?.account) setAccount(res.account)
+            setScreen?.(DEFAULT_ROUTE)
+          }}
+        />
+        {exitDialog}
+      </View>
+    )
   }
 
   const c = t.c
@@ -182,15 +202,15 @@ export default function Root() {
 
   async function signOut() {
     try {
-      await flushCloudSync() // garante que o último progresso subiu
+      await flushCloudSync()
     } catch (_) {}
     try {
-      await stopTracking('logout') // último envio precisa ir ANTES de sair do Firebase
+      await stopTracking('logout')
     } catch (_) {}
     try {
       await authApi.signOut()
     } catch (_) {}
-    clearLocalUserData() // próximo usuário do aparelho não herda o progresso
+    clearLocalUserData()
     setScreen?.(DEFAULT_ROUTE)
   }
 
@@ -200,12 +220,13 @@ export default function Root() {
     props.onFinish = (r) => {
       const ms = phaseEnd(screen, 'finish', { mistakes: r?.mistakes, stars: r?.stars })
       finishPhase?.(screen, r || {})
-      if ((r?.stars || 0) >= 1) recordPhaseTime(screen, ms) // melhor tempo da fase → base de "recorde"
+      if ((r?.stars || 0) >= 1) recordPhaseTime(screen, ms)
 
       setScreen(DEFAULT_ROUTE)
     }
   }
   if (route.needs?.includes('onSignOut')) props.onSignOut = signOut
+  if (screen === 'trail' || screen === 'activity') props.onClose = backToJourney
 
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
@@ -222,7 +243,7 @@ export default function Root() {
                 key={tab.id}
                 onPress={() => {
                   track('tab_press', { tab: tab.id })
-                  if (tab.id !== 'ranking') sfx?.tap?.() // o ranking toca o próprio som ao abrir
+                  if (tab.id !== 'ranking') sfx?.tap?.()
                   setScreen?.(tab.id)
                 }}
                 style={[styles.tab, { minHeight: t.touch }]}
@@ -237,6 +258,7 @@ export default function Root() {
           })}
         </View>
       )}
+      {exitDialog}
     </View>
   )
 }

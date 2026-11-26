@@ -1,23 +1,10 @@
-/**
- * Memória de aprendizagem + calendário de atividade + dificuldade por fase.
- * Dificuldade é interna: erros consecutivos + tempo no exercício.
- * Revisão só é sugerida quando o aluno realmente precisa (badge no Duo da Journey).
- */
+
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 const MEMORY_KEY = 'learning:memory:v1'
 const ACTIVITY_KEY = 'learning:activity:v1'
 
-/**
- * phaseStats[phaseKey] = {
- *   consecutiveErrors: number,
- *   totalErrors: number,
- *   totalTimeMs: number,
- *   attempts: number,
- *   lastMissionStartedAt: number|null,
- *   needsReview: boolean,
- * }
- */
+
 const EMPTY_MEMORY = {
   errors: [],
   consecutiveCorrect: 0,
@@ -72,21 +59,17 @@ function ensurePhase(phase) {
   return memoryState.phaseStats[key]
 }
 
-/** Critério interno: revisão se 2+ erros seguidos OU tempo médio alto nos exercícios. */
 function recomputeNeedsReview(st) {
   const avgTime = st.attempts > 0 ? st.totalTimeMs / st.attempts : 0
-  // 2 erros consecutivos OU média acima de 90s por missão
   st.needsReview = st.consecutiveErrors >= 2 || (st.attempts >= 2 && avgTime >= 90000)
 }
 
-/** Inicia contagem de tempo de um desafio. */
 export function startMissionTimer(phase) {
   const st = ensurePhase(phase)
   st.lastMissionStartedAt = Date.now()
   persistMemory()
 }
 
-/** Encerra o timer e acumula tempo (chamar ao acertar ou sair). */
 export function endMissionTimer(phase) {
   const st = ensurePhase(phase)
   if (st.lastMissionStartedAt) {
@@ -99,7 +82,6 @@ export function endMissionTimer(phase) {
   }
 }
 
-/** Registra erro: aumenta erros consecutivos da fase e reavalia revisão. */
 export function recordError({
   phase,
   mission,
@@ -153,12 +135,10 @@ export function markFixed({ phase, mission, concept }) {
   persistMemory()
 }
 
-/** Acerto: zera erros consecutivos da fase, acumula tempo, reavalia revisão. */
 export function recordCorrect(phase) {
   endMissionTimer(phase)
   const st = ensurePhase(phase)
   st.consecutiveErrors = 0
-  // Se já tinha muitos erros no total, ainda pode precisar de revisão até melhorar
   if (st.totalErrors <= 1) st.needsReview = false
   else recomputeNeedsReview(st)
 
@@ -184,13 +164,11 @@ export function recentOpenErrors(phase, limit = 5) {
   return (same.length ? same : list).slice(0, limit)
 }
 
-/** Há revisão disponível em alguma fase? (para badge ! no Duo da Journey) */
 export function hasReviewAvailable() {
   const stats = memoryState.phaseStats || {}
   return Object.values(stats).some((s) => s && s.needsReview)
 }
 
-/** Fases que precisam de revisão (para o Duo explicar). */
 export function phasesNeedingReview() {
   const stats = memoryState.phaseStats || {}
   return Object.entries(stats)
@@ -203,7 +181,6 @@ export function phasesNeedingReview() {
     }))
 }
 
-/** Limpa flag de revisão de uma fase (após o aluno revisar). */
 export function clearPhaseReview(phase) {
   const st = ensurePhase(phase)
   st.needsReview = false
@@ -211,9 +188,6 @@ export function clearPhaseReview(phase) {
   persistMemory()
 }
 
-/* ------------------------------------------------------------------ */
-/*  Calendário de atividade                                            */
-/* ------------------------------------------------------------------ */
 let activityDates = new Set()
 const actListeners = new Set()
 const actSubscribe = (cb) => {
@@ -277,7 +251,6 @@ export function currentStreak() {
   return streak
 }
 
-/** Dias ativos do mês (para desenhar faixas de ofensiva). */
 export function activeDaysInMonth(year, month0) {
   const out = new Set()
   activityDates.forEach((k) => {
@@ -287,9 +260,6 @@ export function activeDaysInMonth(year, month0) {
   return out
 }
 
-/* ------------------------------------------------------------------ */
-/*  Níveis — 4 fases concluídas = Dev Pleno (restante ajustável depois) */
-/* ------------------------------------------------------------------ */
 export const LEVELS = [
   {
     id: 'estagiario',
@@ -361,9 +331,6 @@ export function nextLevel(current) {
   return i >= 0 && i < LEVELS.length - 1 ? LEVELS[i + 1] : null
 }
 
-/* ------------------------------------------------------------------ */
-/*  Insígnias por fase                                                 */
-/* ------------------------------------------------------------------ */
 export const BADGES = {
   fase1: {
     id: 'fase1',
@@ -403,9 +370,6 @@ export const BADGES = {
   },
 }
 
-/* ------------------------------------------------------------------ */
-/*  Frases de apoio por fase                                           */
-/* ------------------------------------------------------------------ */
 export const SUPPORT = {
   fase1: {
     correct: [

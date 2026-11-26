@@ -1,7 +1,5 @@
 import { emptyState } from './session.js'
-/** One envelope for session + memory prevents partially persisted attempts.
- * Storage is injected to keep pure tests independent of React Native.
- */
+
 export function createRepository(storage,userId) {
   if (!userId) throw new Error('Informe o identificador da conta autenticada.')
   const key = `abc:sem-rede:v1:${encodeURIComponent(userId)}`

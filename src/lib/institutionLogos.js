@@ -1,16 +1,4 @@
-/**
- * Resolve o logo de uma instituição, tentando várias fontes em ordem e VALIDANDO cada uma
- * (imagem que não existe/é genérica é descartada e a próxima fonte é tentada):
- *
- *  1) domínio conhecido (hint do institutionInfo, SIGLAS ou regra por sigla) -> favicon verificado;
- *  2) Wikidata: logo oficial (P154, via Wikimedia Commons);
- *  3) Wikidata: site oficial (P856) -> favicon verificado do domínio real;
- *  4) Wikipedia (pt): miniatura da página;
- *  5) null -> a interface cai no ícone por tipo (institutionInfo.icon/color).
- *
- * Uso:
- *   const logo = await resolveInstitutionLogo(name, { domain: info.domain })
- */
+
 const strip = (s) =>
   String(s || '')
     .normalize('NFD')
@@ -18,7 +6,6 @@ const strip = (s) =>
     .toLowerCase()
     .trim()
 
-/* ---------------- Domínios ---------------- */
 
 export const SIGLAS = {
   usp: 'usp.br', unesp: 'unesp.br', uerj: 'uerj.br', uenf: 'uenf.br', uneb: 'uneb.br',
@@ -48,7 +35,6 @@ function acronymOf(name) {
   return a && a.length >= 3 ? a : null
 }
 
-/** Domínios candidatos, do mais provável ao menos provável. */
 export function candidateDomains(name, hint) {
   const out = []
   const add = (d) => d && !out.includes(d) && out.push(d)
@@ -69,7 +55,6 @@ export function candidateDomains(name, hint) {
   return out
 }
 
-/* ---------------- Rede (com timeout e verificação) ---------------- */
 
 async function timedFetch(url, ms = 3500) {
   const ctrl = new AbortController()
@@ -81,8 +66,6 @@ async function timedFetch(url, ms = 3500) {
   }
 }
 
-// Esse endpoint do Google responde 404 quando o site não tem favicon (o /s2/favicons
-// devolveria um globo genérico, impossível de detectar), então dá para validar de verdade.
 const faviconUrl = (domain, size = 128) =>
   'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL' +
   `&url=${encodeURIComponent(`https://${domain}`)}&size=${size}`
@@ -97,7 +80,6 @@ async function verifiedFavicon(domain) {
   }
 }
 
-/* ---------------- Wikidata / Wikipedia ---------------- */
 
 const EDU = /universidade|faculdade|escola|colegio|instituto|institui|centro (universitario|de ensino|educacional)|educa|ensino|academia|cursinho|college|school|universit/
 
@@ -109,7 +91,6 @@ async function wikidataFor(title) {
     )
     const hits = (await s.json()).search || []
     const want = strip(title)
-    // o rótulo precisa casar com o nome e a descrição precisa ser de instituição de ensino
     const best = hits.find((h) => {
       const l = strip(h.label)
       return (l.includes(want) || want.includes(l)) && EDU.test(strip(`${h.label} ${h.description || ''}`))
@@ -120,7 +101,7 @@ async function wikidataFor(title) {
     )
     const claims = (await e.json()).entities?.[best.id]?.claims || {}
     const val = (p) => claims[p]?.[0]?.mainsnak?.datavalue?.value
-    const logoFile = val('P154') || val('P8972') // logo / small logo
+    const logoFile = val('P154') || val('P8972')
     const site = val('P856')
     return {
       logo: logoFile
@@ -149,15 +130,10 @@ async function wikipediaThumb(title) {
   }
 }
 
-/* ---------------- Resolvedor ---------------- */
 
-const cache = new Map() // nome -> Promise<string|null> (também deduplica chamadas simultâneas)
+const cache = new Map()
 
-/**
- * @param {string} name   nome completo, ex.: "Universidade Federal de Goiás (UFG)"
- * @param {{domain?: string}} [opts] domínio já conhecido (ex.: o do LOGOS do institutionInfo)
- * @returns {Promise<string|null>} URL do logo ou null
- */
+
 export function resolveInstitutionLogo(name, opts = {}) {
   const key = strip(name)
   if (!key) return Promise.resolve(null)
@@ -168,7 +144,6 @@ export function resolveInstitutionLogo(name, opts = {}) {
 async function resolve(name, { domain } = {}) {
   const title = name.replace(/\s*\([^)]*\)\s*$/, '').trim()
 
-  // 1) domínios conhecidos/deduzidos (em paralelo, pega o primeiro válido na ordem)
   const doms = candidateDomains(name, domain)
   if (doms.length) {
     const checked = await Promise.all(doms.map(verifiedFavicon))
@@ -176,10 +151,8 @@ async function resolve(name, { domain } = {}) {
     if (ok) return ok
   }
 
-  // nomes genéricos ("Escola Estadual (genérica)", "Cursinho popular") não têm logo próprio
   if (/generic|\bpopular\b|homeschooling|\beja\b/.test(strip(name)) || title.length < 5) return null
 
-  // 2 e 3) Wikidata: logo oficial, senão favicon do site oficial
   const wd = await wikidataFor(title)
   if (wd?.logo) return wd.logo
   if (wd?.domain) {
@@ -187,6 +160,5 @@ async function resolve(name, { domain } = {}) {
     if (f) return f
   }
 
-  // 4) Wikipedia
   return wikipediaThumb(title)
 }
