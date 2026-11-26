@@ -49,8 +49,10 @@ function makePalette(t) {
     successInk: c.successInk,
     orange: c.orange,
     orangeSoft: c.orangeSoft,
+    orangeInk: c.orangeInk,
     violet: c.violet,
     violetSoft: c.violetSoft,
+    violetInk: c.violetInk,
     violetEdge: c.violetLine,
     blueSoft: c.blueSoft,
     yellow: c.yellow,
@@ -60,7 +62,7 @@ function makePalette(t) {
     lockCard: c.lockCard,
     trail: c.lockEdge,
     overlay: c.scrim,
-    faceInk: C.codeEdge,
+    faceInk: c.ink,
   }
 }
 
@@ -176,28 +178,349 @@ function PixelStar({ on, color, off, u = 3 }) {
 
 function BounceArrow({ color, reduce }) {
   const y = useRef(new Animated.Value(0)).current
+  const scale = useRef(new Animated.Value(1)).current
   useEffect(() => {
     if (reduce) return undefined
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(y, { toValue: -PX, duration: 0, useNativeDriver: true }),
-        Animated.delay(380),
-        Animated.timing(y, { toValue: 0, duration: 0, useNativeDriver: true }),
-        Animated.delay(380),
+        Animated.parallel([
+          Animated.timing(y, { toValue: -14, duration: 380, useNativeDriver: true }),
+          Animated.timing(scale, { toValue: 1.18, duration: 380, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(y, { toValue: 0, duration: 380, useNativeDriver: true }),
+          Animated.timing(scale, { toValue: 1, duration: 380, useNativeDriver: true }),
+        ]),
       ])
     )
     loop.start()
     return () => loop.stop()
-  }, [reduce])
+  }, [reduce, y, scale])
   return (
     <Animated.View
-      style={{ position: 'absolute', top: -18, alignSelf: 'center', alignItems: 'center', transform: [{ translateY: y }] }}
+      style={{ position: 'absolute', top: -22, alignSelf: 'center', alignItems: 'center', transform: [{ translateY: y }, { scale }] }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {[20, 12, 4].map((w, i) => (
-        <View key={i} style={{ width: w, height: PX, backgroundColor: color }} />
+      {[22, 14, 6].map((w, i) => (
+        <View key={i} style={{ width: w, height: PX, backgroundColor: color, marginBottom: 1 }} />
       ))}
+    </Animated.View>
+  )
+}
+
+function FloatingStars({ reduce, color }) {
+  const vals = useRef(Array.from({ length: 14 }, (_, i) => new Animated.Value(0.15 + (i % 5) * 0.08))).current
+  const meta = useRef(
+    Array.from({ length: 14 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 41) % 100) / 100,
+      s: 2 + (i % 3),
+      delay: (i * 180) % 2200,
+    }))
+  ).current
+  useEffect(() => {
+    if (reduce) return undefined
+    const anims = vals.map((v, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(meta[i].delay),
+          Animated.timing(v, { toValue: 0.85, duration: 900 + meta[i].delay * 0.2, useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0.12, duration: 900 + meta[i].delay * 0.2, useNativeDriver: true }),
+        ])
+      )
+    )
+    anims.forEach((a) => a.start())
+    return () => anims.forEach((a) => a.stop())
+  }, [reduce, vals, meta])
+  if (reduce) return null
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' }}>
+      {meta.map((st, i) => (
+        <Animated.View
+          key={i}
+          style={{
+            position: 'absolute',
+            left: st.x * 100 + '%',
+            top: st.y * 100 + '%',
+            width: st.s,
+            height: st.s,
+            borderRadius: 1,
+            backgroundColor: color,
+            opacity: vals[i],
+          }}
+        />
+      ))}
+    </View>
+  )
+}
+
+function PulseRing({ active, color, reduce }) {
+  const scale = useRef(new Animated.Value(1)).current
+  const opacity = useRef(new Animated.Value(0.55)).current
+  useEffect(() => {
+    if (!active || reduce) return undefined
+    const loop = Animated.loop(
+      Animated.parallel([
+        Animated.sequence([
+          Animated.timing(scale, { toValue: 1.28, duration: 900, useNativeDriver: true }),
+          Animated.timing(scale, { toValue: 1, duration: 900, useNativeDriver: true }),
+        ]),
+        Animated.sequence([
+          Animated.timing(opacity, { toValue: 0.05, duration: 900, useNativeDriver: true }),
+          Animated.timing(opacity, { toValue: 0.5, duration: 900, useNativeDriver: true }),
+        ]),
+      ])
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [active, reduce, scale, opacity])
+  if (!active || reduce) return null
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        width: 92,
+        height: 88,
+        borderWidth: 3,
+        borderColor: color,
+        opacity,
+        transform: [{ scale }],
+      }}
+    />
+  )
+}
+
+function StarBurst({ show, reduce, color }) {
+  const scale = useRef(new Animated.Value(0.4)).current
+  const opacity = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    if (!show || reduce) return undefined
+    scale.setValue(0.4)
+    opacity.setValue(0)
+    Animated.parallel([
+      Animated.spring(scale, { toValue: 1.15, friction: 5, tension: 80, useNativeDriver: true }),
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0, duration: 700, useNativeDriver: true }),
+      ]),
+    ]).start()
+  }, [show, reduce, scale, opacity])
+  if (!show || reduce) return null
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top: -8,
+        right: -8,
+        transform: [{ scale }],
+        opacity,
+      }}
+    >
+      <Ionicons name="sparkles" size={28} color={color} />
+    </Animated.View>
+  )
+}
+
+function PixelStarParticle({ x, y, size, color, delay, reduce }) {
+  const ox = useRef(new Animated.Value(0)).current
+  const oy = useRef(new Animated.Value(0)).current
+  const op = useRef(new Animated.Value(0)).current
+  const sc = useRef(new Animated.Value(0.4)).current
+  useEffect(() => {
+    if (reduce) return undefined
+    ox.setValue(0)
+    oy.setValue(0)
+    op.setValue(0)
+    sc.setValue(0.4)
+    const anim = Animated.sequence([
+      Animated.delay(delay),
+      Animated.parallel([
+        Animated.timing(op, { toValue: 1, duration: 80, useNativeDriver: true }),
+        Animated.timing(sc, { toValue: 1, duration: 120, useNativeDriver: true }),
+        Animated.timing(ox, { toValue: x, duration: 700, useNativeDriver: true }),
+        Animated.timing(oy, { toValue: y, duration: 700, useNativeDriver: true }),
+      ]),
+      Animated.timing(op, { toValue: 0, duration: 280, useNativeDriver: true }),
+    ])
+    anim.start()
+    return () => anim.stop()
+  }, [x, y, delay, reduce, ox, oy, op, sc])
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        width: size,
+        height: size,
+        backgroundColor: color,
+        opacity: op,
+        transform: [{ translateX: ox }, { translateY: oy }, { scale: sc }],
+      }}
+    />
+  )
+}
+
+function PixelStarBurst({ active, reduce, color, origin }) {
+  const bits = useRef(
+    Array.from({ length: 16 }, (_, i) => {
+      const ang = (i / 16) * Math.PI * 2
+      const dist = 28 + (i % 4) * 14
+      return {
+        x: Math.cos(ang) * dist,
+        y: Math.sin(ang) * dist - 8,
+        size: 3 + (i % 3),
+        delay: (i % 5) * 30,
+      }
+    })
+  ).current
+  if (!active) return null
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: origin?.x ?? 24,
+        top: origin?.y ?? 8,
+        width: 1,
+        height: 1,
+        zIndex: 50,
+      }}
+    >
+      {bits.map((b, i) => (
+        <PixelStarParticle key={i} x={b.x} y={b.y} size={b.size} color={color} delay={b.delay} reduce={reduce} />
+      ))}
+      {bits.slice(0, 8).map((b, i) => (
+        <PixelStarParticle
+          key={'b' + i}
+          x={b.x * 0.55}
+          y={b.y * 0.55 - 10}
+          size={2}
+          color={color}
+          delay={b.delay + 40}
+          reduce={reduce}
+        />
+      ))}
+    </View>
+  )
+}
+
+function LevelUpBanner({ visible, label, reduce, p, onDone }) {
+  const y = useRef(new Animated.Value(-80)).current
+  const opacity = useRef(new Animated.Value(0)).current
+  const [burst, setBurst] = useState(false)
+  useEffect(() => {
+    if (!visible) {
+      setBurst(false)
+      return undefined
+    }
+    y.setValue(-80)
+    opacity.setValue(0)
+    setBurst(true)
+    Animated.sequence([
+      Animated.parallel([
+        Animated.spring(y, { toValue: 0, friction: 7, tension: 60, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }),
+      ]),
+      Animated.delay(reduce ? 500 : 1800),
+      Animated.parallel([
+        Animated.timing(y, { toValue: -80, duration: 280, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0, duration: 280, useNativeDriver: true }),
+      ]),
+    ]).start(({ finished }) => {
+      if (finished && onDone) onDone()
+    })
+  }, [visible, reduce, y, opacity, onDone])
+  if (!visible) return null
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top: 12,
+        left: 16,
+        right: 16,
+        zIndex: 40,
+        transform: [{ translateY: y }],
+        opacity,
+      }}
+    >
+      <PixelStarBurst active={burst} reduce={reduce} color={p.yellow || p.progress} origin={{ x: 36, y: 18 }} />
+      <PixelStarBurst active={burst} reduce={reduce} color={p.progress} origin={{ x: 120, y: 22 }} />
+      <PixelBox fill={p.primary} edge={p.primaryDark} shadow={p.primaryDark} pad={14}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'center' }}>
+          <Ionicons name="rocket" size={22} color={p.onPrimary} />
+          <Text style={{ color: p.onPrimary, fontWeight: '900', fontSize: 15, flex: 1 }}>{label}</Text>
+        </View>
+      </PixelBox>
+    </Animated.View>
+  )
+}
+
+function CurrentGlow({ active, color, reduce }) {
+  const pulse = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    if (!active || reduce) return undefined
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: true }),
+      ])
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [active, reduce, pulse])
+  if (!active) return null
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] })
+  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.85] })
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: -6,
+        right: -6,
+        top: -6,
+        bottom: -6,
+        borderWidth: 3,
+        borderColor: color,
+        opacity,
+        transform: [{ scale }],
+      }}
+    />
+  )
+}
+
+function NowBadge({ show, reduce, p }) {
+  const bob = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    if (!show || reduce) return undefined
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 500, useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: 500, useNativeDriver: true }),
+      ])
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [show, reduce, bob])
+  if (!show) return null
+  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -4] })
+  return (
+    <Animated.View
+      style={{
+        position: 'absolute',
+        top: -14,
+        alignSelf: 'center',
+        transform: [{ translateY: ty }],
+        zIndex: 5,
+      }}
+    >
+      <View style={{ backgroundColor: p.ink, paddingHorizontal: 8, paddingVertical: 3 }}>
+        <Text style={{ color: p.bg, fontWeight: '900', fontSize: 10, letterSpacing: 1 }}>BORA!</Text>
+      </View>
     </Animated.View>
   )
 }
@@ -232,36 +555,42 @@ function PathNode({ item, status, starsN, onPress, isLast, side, onLayoutY, p, n
   const face = locked ? p.lockFace : done ? p.success : current ? item.color : p.paper
   const border = locked ? p.lockEdge : done ? p.successDark : item.color
   const edge = current ? p.ink : border
-  const iconColor = locked ? p.lockIcon : done ? p.faceInk : current ? p.faceInk : p.ink
+  const iconColor = locked ? p.lockIcon : done || current ? readableOn(p.faceInk, face) : p.ink
 
   return (
     <View style={n.wrap} onLayout={(e) => onLayoutY && onLayoutY(e.nativeEvent.layout.y)}>
       <View style={[n.row, { transform: [{ translateX: shift }] }]}>
         <View style={{ alignItems: 'center' }}>
-        {current && !locked ? <BounceArrow color={p.ink} reduce={reduce} /> : null}
-        <Pressable
-          onPress={onPress}
-          disabled={locked}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.title}. ${locked ? 'Bloqueada' : done ? 'Concluída' : current ? 'Em andamento' : 'Disponível'}`}
-          accessibilityState={{ disabled: locked }}
-          style={{ opacity: locked ? 0.85 : 1 }}
-        >
-          {({ pressed }) => (
-            <PixelBox fill={face} edge={edge} shadow={edge} pressed={pressed} pad={0}>
-              <View style={{ width: 76, height: 72, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={locked ? 'lock-closed' : done ? 'checkmark' : item.icon || 'flag'} size={t.fs(30)} color={iconColor} />
-              </View>
-            </PixelBox>
-          )}
-        </Pressable>
+        {current && !locked ? <BounceArrow color={item.color || p.ink} reduce={reduce} /> : null}
+        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+          <NowBadge show={current && !locked} reduce={reduce} p={p} />
+          <PulseRing active={current && !locked} color={item.color} reduce={reduce} />
+          <CurrentGlow active={current && !locked} color={item.color} reduce={reduce} />
+          <StarBurst show={done} reduce={reduce} color={p.yellow} />
+          <Pressable
+            onPress={onPress}
+            disabled={locked}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.title}. ${locked ? 'Bloqueada' : done ? 'Concluída' : current ? 'Em andamento' : 'Disponível'}`}
+            accessibilityState={{ disabled: locked }}
+            style={{ opacity: locked ? 0.85 : 1 }}
+          >
+            {({ pressed }) => (
+              <PixelBox fill={face} edge={edge} shadow={edge} pressed={pressed} pad={0}>
+                <View style={{ width: 76, height: 72, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={locked ? 'lock-closed' : done ? 'checkmark' : item.icon || 'flag'} size={t.fs(30)} color={iconColor} />
+                </View>
+              </PixelBox>
+            )}
+          </Pressable>
+        </View>
         </View>
 
       </View>
 
       <PixelBox fill={locked ? p.lockCard : p.paper} edge={border} shadow={border} pad={12} style={{ marginTop: 10, width: Math.min(280, W - 48) }}>
         <Text style={[n.cardTag, { color: locked ? p.muted : readableOn(item.color, p.paper) }]}>
-          {done ? 'CONCLUÍDA' : current ? 'EM ANDAMENTO' : locked ? 'BLOQUEADA' : 'FASE'}
+          {done ? 'CONCLUÍDA' : current ? '▶ FASE ATUAL' : locked ? 'BLOQUEADA' : 'FASE'}
         </Text>
         <Text style={[n.cardTitle, locked && { color: p.muted }]}>{item.title}</Text>
         <Text style={n.cardSub}>{item.subtitle || item.short || item.blurb || ''}</Text>
@@ -273,7 +602,7 @@ function PathNode({ item, status, starsN, onPress, isLast, side, onLayoutY, p, n
           </View>
         ) : null}
         {current && !locked ? (
-          <PixelBtn label="Entrar na missão" icon="play" onPress={onPress} fill={item.color} edge={p.ink} shadow={p.ink} ink={p.faceInk} size={t.fs(14)} minHeight={Math.max(36, t.touch - 10)} />
+          <PixelBtn label="Entrar na missão" icon="play" onPress={onPress} fill={item.color} edge={p.ink} shadow={p.ink} ink={readableOn(p.faceInk, item.color)} size={t.fs(14)} minHeight={Math.max(36, t.touch - 10)} />
         ) : null}
       </PixelBox>
 
@@ -419,6 +748,15 @@ export default function JourneyScreen() {
   const allChaptersDone = CHAPTERS.length > 0 && doneCount === CHAPTERS.length
   const xp = totalXp(progress)
   const cargo = cargoFor(xp)
+  const [levelUp, setLevelUp] = useState(null)
+  const prevCargo = useRef(null)
+  useEffect(() => {
+    if (prevCargo.current && cargo?.id && prevCargo.current !== cargo.id) {
+      setLevelUp(cargo.name || 'Novo cargo')
+      if (sfx && sfx.win) sfx.win()
+    }
+    prevCargo.current = cargo?.id
+  }, [cargo?.id, cargo?.name])
   const [playIntro] = useState(() => !introPlayed)
   useEffect(() => {
     introPlayed = true
@@ -503,6 +841,30 @@ export default function JourneyScreen() {
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
+      <FloatingStars reduce={t.reduce} color={p.progress} />
+      <LevelUpBanner
+        visible={!!levelUp}
+        label={levelUp ? `Subiu de cargo · ${levelUp}` : ''}
+        reduce={t.reduce}
+        p={p}
+        onDone={() => setLevelUp(null)}
+      />
+      {levelUp ? (
+        <PixelStarBurst
+          active
+          reduce={t.reduce}
+          color={p.yellow}
+          origin={{ x: W - 72, y: insets.top + 96 }}
+        />
+      ) : null}
+      {levelUp ? (
+        <PixelStarBurst
+          active
+          reduce={t.reduce}
+          color={p.progress}
+          origin={{ x: W - 48, y: insets.top + 110 }}
+        />
+      ) : null}
       <PixelBox fill={p.paper} edge={p.line} shadow={p.line} pad={16} style={{ marginHorizontal: 12, marginTop: 6 }}>
         <View style={s.heroTop}>
           <View style={{ flex: 1 }}>
@@ -524,10 +886,6 @@ export default function JourneyScreen() {
             accessibilityLabel={needsReview ? 'Revisão pendente. Toque para revisar.' : 'Revisão: nada pendente no momento'}
             style={s.heroDuoWrap}
           >
-            //pra deixar menos poluido 
-            {/* <View style={[s.reviewIcon, { borderColor: p.line, backgroundColor: p.paper }]}>
-              <Ionicons name="refresh" size={t.fs(30)} color={needsReview ? p.ink : p.muted} />
-            </View> */}
             {needsReview ? (
               <View
                 style={[s.reviewBadge, { width: badgeSize, height: badgeSize, minWidth: badgeSize, minHeight: badgeSize }]}
@@ -548,12 +906,12 @@ export default function JourneyScreen() {
             </Text>
           </View>
           <View style={[s.chip, { backgroundColor: p.orangeSoft }]} accessible accessibilityLabel={`${stars} estrelas`}>
-            <Ionicons name="star" size={t.fs(14)} color={p.orange} />
-            <Text style={[s.chipText, { color: p.orange }]}>{stars} estrelas</Text>
+            <Ionicons name="star" size={t.fs(14)} color={p.orangeInk || p.orange} />
+            <Text style={[s.chipText, { color: p.orangeInk || p.orange }]}>{stars} estrelas</Text>
           </View>
           <View style={[s.chip, { backgroundColor: p.violetSoft }]} accessible accessibilityLabel={`${cargo.name}, ${xp} XP`}>
-            <Ionicons name={cargo.icon} size={t.fs(14)} color={p.violet} />
-            <Text style={[s.chipText, { color: p.violet }]}>
+            <Ionicons name={cargo.icon} size={t.fs(14)} color={p.violetInk || p.violet} />
+            <Text style={[s.chipText, { color: p.violetInk || p.violet }]}>
               {cargo.name} · {xp} XP
             </Text>
           </View>
@@ -822,7 +1180,7 @@ const screenStyles = (p, f) =>
     heroDuoWrap: { width: 72, height: 76 },
     reviewIcon: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginTop: 6 },
     reviewBadge: { position: 'absolute', top: -2, right: -4, width: 26, height: 26, borderRadius: 4, backgroundColor: p.orange, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: p.ink },
-    reviewBadgeText: { color: p.faceInk, fontWeight: '900', fontSize: f(16) },
+    reviewBadgeText: { color: p.onPrimary || p.faceInk, fontWeight: '900', fontSize: f(16) },
     reviewBg: { flex: 1, backgroundColor: p.overlay, justifyContent: 'flex-end' },
     reviewSheet: { backgroundColor: p.paper, borderTopLeftRadius: 8, borderTopRightRadius: 8, padding: 20, borderTopWidth: 4, borderColor: p.ink },
     reviewTitle: { color: p.ink, fontWeight: '900', fontSize: f(18) },

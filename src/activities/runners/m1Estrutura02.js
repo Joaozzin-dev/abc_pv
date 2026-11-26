@@ -1,6 +1,7 @@
 
 import { useState, useRef } from 'react'
 import { View, Text } from '../../lib/themedRN'
+import { buzz } from '../../lib/haptics'
 import { C } from '../../lib/colors'
 import { PixelBox } from '../../lib/pixel'
 import ActivityShell, { announce } from '../ActivityShell'
@@ -39,6 +40,7 @@ export default function M1Estrutura02({ onClose }) {
     const r = feedbackPartA(aChoice)
     seqA.current += 1
     if (r.ok) {
+      buzz.ok()
       setADone(true)
       setAMsg(null)
       announce('Parte A correta.')
@@ -79,6 +81,7 @@ export default function M1Estrutura02({ onClose }) {
     const r = feedbackPartB(bChoice)
     seqB.current += 1
     if (r.ok) {
+      buzz.ok()
       setBDone(true)
       setBMsg(null)
       announce('Parte B correta.')

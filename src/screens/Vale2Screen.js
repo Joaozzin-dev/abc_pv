@@ -10,6 +10,7 @@ import { runCases } from '../lib/semRede/validation.js'
 import { reviewSummary } from '../lib/semRede/adaptive.js'
 import { theme } from '../lib/semRede/theme.js'
 import SemRedeMechanic, { Control } from './SemRedeMechanic.js'
+import { buzz } from '../lib/haptics'
 
 
 export default function Vale2Screen({userId,progress={},onClose,onFinish,rewardFor,onAttempt,
@@ -61,6 +62,7 @@ export default function Vale2Screen({userId,progress={},onClose,onFinish,rewardF
       const current=stateRef.current?.session
       AccessibilityInfo.announceForAccessibility(current?.feedback?.observed||'')
       if(soundEnabled) audioRef.current?.[pending.correct?'good':'bad']?.()
+      if(pending.correct) buzz.ok(); else buzz.fail()
       try {await onAttemptRef.current?.({...pending,question:q})} catch {setError('O resultado foi salvo no aparelho; a ajuda da jornada não foi sincronizada.')}
     }
   }
@@ -70,7 +72,7 @@ export default function Vale2Screen({userId,progress={},onClose,onFinish,rewardF
       const finished=finalize(old.session)
       const pending={...old,session:finished};await repoRef.current.save(pending);stateRef.current=pending;setState(pending)
       await onFinish(finished.result)
-      setCompleted(true)
+      buzz.win();setCompleted(true)
       return {...pending,session:null}
     })
   }

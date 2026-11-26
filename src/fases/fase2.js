@@ -12,7 +12,6 @@ import { View, Text, TextInput, Pressable, ScrollView, Ionicons } from '../lib/t
 import { C, PERSON_COLORS } from '../lib/colors'
 import { sfx } from '../lib/sounds'
 import { bgm } from '../lib/bgm'
-import { buzz } from '../lib/haptics'
 import ListenButton from '../lib/ListenButton'
 import { PX, PixelBox, PixelBar, Checker } from '../lib/pixel'
 import { useTheme } from '../screens/ProfileScreen'
@@ -37,15 +36,12 @@ const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 const tap = () => sfx?.tap?.()
 const good = () => {
   sfx?.deploy?.()
-  buzz.ok()
 }
 const winFx = () => {
   sfx?.win?.()
-  buzz.win()
 }
 const bad = () => {
   sfx?.fail?.()
-  buzz.fail()
 }
  
 const fmt = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100))
@@ -362,9 +358,9 @@ function Bubble({ who, label, tone, children }) {
  
 function Msg({ tone = 'red', text }) {
   const map = {
-    red: { bg: C.errorSoft, bd: C.errorLine, fg: C.errorDark, icon: 'close-circle' },
-    green: { bg: C.successSoft, bd: C.successLine, fg: C.successDark, icon: 'checkmark-circle' },
-    orange: { bg: C.orangeSoft, bd: C.orangeLine, fg: C.orangeDark, icon: 'information-circle' },
+    red: { bg: C.errorSoft, bd: C.errorLine, fg: C.errorInk || C.errorDark, icon: 'close-circle' },
+    green: { bg: C.successSoft, bd: C.successLine, fg: C.successInk || C.successDark, icon: 'checkmark-circle' },
+    orange: { bg: C.orangeSoft, bd: C.orangeLine, fg: C.orangeInk || C.orangeDark, icon: 'information-circle' },
   }
   const t = map[tone]
   return (
@@ -1461,10 +1457,10 @@ function Intro({ onStart, insets }) {
  
 function Result({ stars, mistakes, onDone, insets }) {
   const learned = [
-    ['variáveis · saída', C.violetSoft, C.violetDark],
-    ['atribuição · operadores', C.blueSoft, C.blueDark],
-    ['depuração passo a passo', C.pinkSoft, C.pinkDark],
-    ['tudo junto, com testes', C.orangeSoft, C.orangeDark],
+    ['variáveis · saída', C.violetSoft, C.violetInk || C.violetDark],
+    ['atribuição · operadores', C.blueSoft, C.blueInk || C.blueDark],
+    ['depuração passo a passo', C.pinkSoft, C.pinkInk || C.pinkDark],
+    ['tudo junto, com testes', C.orangeSoft, C.orangeInk || C.orangeDark],
   ]
   return (
     <ScrollView

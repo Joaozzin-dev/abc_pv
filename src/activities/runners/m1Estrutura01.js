@@ -1,6 +1,7 @@
 
 import { useMemo, useState, useRef } from 'react'
 import { View, Text } from '../../lib/themedRN'
+import { buzz } from '../../lib/haptics'
 import { C } from '../../lib/colors'
 import { PixelBox } from '../../lib/pixel'
 import ActivityShell, { announce } from '../ActivityShell'
@@ -67,6 +68,7 @@ export default function M1Estrutura01({ onClose }) {
   function checkA() {
     const r = feedbackPartA(currentOrder())
     if (r.ok) {
+      buzz.ok()
       setPartADone(true)
       setPartAMsg(null)
       announce('Parte A correta. Continue para a pergunta sobre a linha inicio.')
@@ -77,6 +79,7 @@ export default function M1Estrutura01({ onClose }) {
       })
       recordPartial(evidence, { errorCode: null, failureKind: 'unknown' })
     } else {
+      buzz.fail()
       setPartADone(false)
       setPartAMsg(r.message)
       announce('Parte A incorreta. ' + (r.message || ''))
@@ -95,6 +98,7 @@ export default function M1Estrutura01({ onClose }) {
     const r = feedbackPartB(partBChoice)
     seqB.current += 1
     if (r.ok) {
+      buzz.ok()
       setPartBDone(true)
       setPartBMsg(null)
       announce('Parte B correta.')

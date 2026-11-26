@@ -5,8 +5,8 @@ import { PixelBox } from '../../lib/pixel'
 
 export default function FeedbackCard({ ok, message, why, usedRevealHint, profileLabel = 'Seu companheiro' }) {
   const tone = ok
-    ? { fill: C.successSoft, edge: C.success, ink: C.successDark, icon: 'checkmark-circle', title: 'Correto' }
-    : { fill: C.errorSoft, edge: C.error, ink: C.errorDark, icon: 'close-circle', title: 'Ainda não' }
+    ? { fill: C.successSoft, edge: C.success, ink: C.successInk || C.successDark, icon: 'checkmark-circle', title: 'Correto' }
+    : { fill: C.errorSoft, edge: C.error, ink: C.errorInk || C.errorDark, icon: 'close-circle', title: 'Ainda não' }
 
   const spoken = [tone.title + '.', message, why].filter(Boolean).join(' ')
 

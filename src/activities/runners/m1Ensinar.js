@@ -1,6 +1,7 @@
 
 import { useMemo, useState, useRef } from 'react'
 import { View, Text, Pressable } from '../../lib/themedRN'
+import { buzz } from '../../lib/haptics'
 import { C } from '../../lib/colors'
 import { PixelBox } from '../../lib/pixel'
 import ActivityShell, { announce } from '../ActivityShell'
@@ -62,6 +63,7 @@ export default function M1Ensinar({ onClose }) {
     const r = checkMatches(answers)
     seq.current += 1
     if (r.ok) {
+      buzz.ok()
       setDone(true)
       setMsg(null)
       announce('Associações corretas.')
@@ -72,6 +74,7 @@ export default function M1Ensinar({ onClose }) {
         `${ACT_ID}|${seq.current}|ok|${hintLevel}`
       )
     } else {
+      buzz.fail()
       setDone(false)
       setMsg(r.message)
       announce(r.message)

@@ -1,6 +1,7 @@
 
 import { useState, useRef } from 'react'
 import { View, Text } from '../../lib/themedRN'
+import { buzz } from '../../lib/haptics'
 import { C } from '../../lib/colors'
 import { PixelBox } from '../../lib/pixel'
 import ActivityShell, { announce } from '../ActivityShell'
@@ -37,6 +38,7 @@ export default function M1Construir({ onClose }) {
     const r = feedbackA(aChoice)
     seqA.current += 1
     if (r.ok) {
+      buzz.ok()
       setADone(true)
       setAMsg(r.message)
       announce(r.message)
@@ -47,6 +49,7 @@ export default function M1Construir({ onClose }) {
         `${ACT_ID}|A|${seqA.current}|ok|${hintLevel}`
       )
     } else {
+      buzz.fail()
       setADone(false)
       setAMsg(r.message)
       announce(r.message)
@@ -72,6 +75,7 @@ export default function M1Construir({ onClose }) {
     const r = feedbackB(bChoice)
     seqB.current += 1
     if (r.ok) {
+      buzz.ok()
       setBDone(true)
       setBMsg(r.message)
       announce(r.message)
@@ -82,6 +86,7 @@ export default function M1Construir({ onClose }) {
         `${ACT_ID}|B|${seqB.current}|ok|${hintLevel}`
       )
     } else {
+      buzz.fail()
       setBDone(false)
       setBMsg(r.message)
       announce(r.message)

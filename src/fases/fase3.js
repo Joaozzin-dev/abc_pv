@@ -12,7 +12,6 @@ import { View, Text, TextInput, Pressable, ScrollView, Ionicons } from '../lib/t
 import { C, PERSON_COLORS } from '../lib/colors'
 import { sfx, music } from '../lib/sounds'
 import { bgm } from '../lib/bgm'
-import { buzz } from '../lib/haptics'
 import ListenButton from '../lib/ListenButton'
 import { PX, PixelBox, PixelBar, Checker } from '../lib/pixel'
 import { useTheme } from '../screens/ProfileScreen'
@@ -38,15 +37,12 @@ const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 const tap = () => sfx?.tap?.()
 const good = () => {
   sfx?.deploy?.()
-  buzz.ok()
 }
 const winFx = () => {
   sfx?.win?.()
-  buzz.win()
 }
 const bad = () => {
   sfx?.fail?.()
-  buzz.fail()
 }
  
 const fmt = (n) => (typeof n === 'boolean' ? (n ? 'verdadeiro' : 'falso') : Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100))
@@ -407,9 +403,9 @@ function Bubble({ who, label, tone, children }) {
  
 function Msg({ tone = 'red', text }) {
   const map = {
-    red: { bg: C.errorSoft, bd: C.errorLine, fg: C.errorDark, icon: 'close-circle' },
-    green: { bg: C.successSoft, bd: C.successLine, fg: C.successDark, icon: 'checkmark-circle' },
-    orange: { bg: C.orangeSoft, bd: C.orangeLine, fg: C.orangeDark, icon: 'information-circle' },
+    red: { bg: C.errorSoft, bd: C.errorLine, fg: C.errorInk || C.errorDark, icon: 'close-circle' },
+    green: { bg: C.successSoft, bd: C.successLine, fg: C.successInk || C.successDark, icon: 'checkmark-circle' },
+    orange: { bg: C.orangeSoft, bd: C.orangeLine, fg: C.orangeInk || C.orangeDark, icon: 'information-circle' },
   }
   const t = map[tone]
   return (
@@ -1524,10 +1520,10 @@ function Result({ stars, mistakes, onDone, insets }) {
     winFx()
   }, [])
   const learned = [
-    ['comparações · se/entao', C.violetSoft, C.violetDark],
-    ['se/senao · testes de limite', C.blueSoft, C.blueDark],
-    ['operadores lógicos · e', C.pinkSoft, C.pinkDark],
-    ['mensagens que orientam', C.orangeSoft, C.orangeDark],
+    ['comparações · se/entao', C.violetSoft, C.violetInk || C.violetDark],
+    ['se/senao · testes de limite', C.blueSoft, C.blueInk || C.blueDark],
+    ['operadores lógicos · e', C.pinkSoft, C.pinkInk || C.pinkDark],
+    ['mensagens que orientam', C.orangeSoft, C.orangeInk || C.orangeDark],
   ]
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: Math.max(insets.bottom, 12) + 16, justifyContent: 'center', flexGrow: 1 }} showsVerticalScrollIndicator={false}>

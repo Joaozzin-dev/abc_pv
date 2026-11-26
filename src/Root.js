@@ -14,6 +14,7 @@ import { installFeedback } from './lib/feedback'
 import { setReduceMotion } from './lib/motion'
 import { buzz } from './lib/haptics'
 import ExitDialog from './components/ExitDialog'
+import ScreenTransition from './components/ScreenTransition'
 import { setCurrentTheme, themeSignature } from './lib/themedRN'
 import { C } from './lib/colors'
 import { startCloudSync, flushCloudSync, clearLocalUserData } from './lib/cloud'
@@ -231,7 +232,9 @@ export default function Root() {
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
       <View style={styles.body}>
-        <Screen key={`${screen}:${themeSignature(t)}`} {...props} />
+        <ScreenTransition screenKey={`${screen}:${themeSignature(t)}`}>
+          <Screen key={`${screen}:${themeSignature(t)}`} {...props} />
+        </ScreenTransition>
       </View>
 
       {showTabs && (

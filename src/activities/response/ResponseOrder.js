@@ -1,7 +1,7 @@
 import { View, Text, Pressable, Ionicons, AccessibilityInfo } from '../../lib/themedRN'
 import { C } from '../../lib/colors'
 import { CodeCard, MONO } from '../ui'
-
+import { buzz } from '../../lib/haptics'
 
 export default function ResponseOrder({
   items = [],
@@ -24,6 +24,7 @@ export default function ResponseOrder({
     const j = i + dir
     if (i < 0 || j < 0 || j >= next.length) return
     ;[next[i], next[j]] = [next[j], next[i]]
+    buzz.tap()
     onChangeOrder(next)
     try {
       AccessibilityInfo.announceForAccessibility?.(
@@ -97,7 +98,11 @@ export default function ResponseOrder({
             return (
               <Pressable
                 key={opt.id}
-                onPress={() => !disabled && onChangePick && onChangePick(opt.id, opt.order)}
+                onPress={() => {
+                  if (disabled) return
+                  buzz.tap()
+                  if (onChangePick) onChangePick(opt.id, opt.order)
+                }}
                 disabled={disabled}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: !!selected }}

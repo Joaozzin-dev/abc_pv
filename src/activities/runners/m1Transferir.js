@@ -1,6 +1,7 @@
 
 import { useState, useRef } from 'react'
 import { View, Text } from '../../lib/themedRN'
+import { buzz } from '../../lib/haptics'
 import { C } from '../../lib/colors'
 import { PixelBox } from '../../lib/pixel'
 import ActivityShell, { announce } from '../ActivityShell'
@@ -37,6 +38,7 @@ export default function M1Transferir({ onClose }) {
     const r = feedbackA(aChoice)
     seqA.current += 1
     if (r.ok) {
+      buzz.ok()
       setADone(true)
       setAMsg(null)
       announce('Parte A correta.')
@@ -47,6 +49,7 @@ export default function M1Transferir({ onClose }) {
         `${ACT_ID}|A|${seqA.current}|ok|${hintLevel}`
       )
     } else {
+      buzz.fail()
       setADone(false)
       setAMsg(r.message)
       commitFromEvidence(
@@ -66,6 +69,7 @@ export default function M1Transferir({ onClose }) {
     const r = feedbackB(bChoice)
     seqB.current += 1
     if (r.ok) {
+      buzz.ok()
       setBDone(true)
       setBMsg(null)
       announce('Parte B correta.')
@@ -76,6 +80,7 @@ export default function M1Transferir({ onClose }) {
         `${ACT_ID}|B|${seqB.current}|ok|${hintLevel}`
       )
     } else {
+      buzz.fail()
       setBDone(false)
       setBMsg(r.message)
       commitFromEvidence(

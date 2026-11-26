@@ -1,6 +1,7 @@
 
 import { useState, useRef } from 'react'
 import { View, Text, Pressable } from '../../lib/themedRN'
+import { buzz } from '../../lib/haptics'
 import { C } from '../../lib/colors'
 import { PixelBox } from '../../lib/pixel'
 import ActivityShell, { announce } from '../ActivityShell'
@@ -47,6 +48,7 @@ export default function M1Aplicar({ onClose }) {
     const r = checkBuild(slots)
     seq.current += 1
     if (r.ok) {
+      buzz.ok()
       setDone(true)
       setMsg(null)
       announce('Estrutura montada corretamente.')
@@ -58,6 +60,7 @@ export default function M1Aplicar({ onClose }) {
         `${ACT_ID}|${seq.current}|ok|${hintLevel}`
       )
     } else {
+      buzz.fail()
       setDone(false)
       setMsg(r.message)
       announce('Ainda não está correto. ' + (r.message || ''))

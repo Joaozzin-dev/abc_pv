@@ -34,7 +34,7 @@ export const SETTINGS_DEFAULT = {
   appearance: 'auto',
   textScale: 1,
   highContrast: false,
-  reduceMotion: true,
+  reduceMotion: false,
   bigTargets: false,
   codeScale: 1,
   focusMode: true,
@@ -55,10 +55,11 @@ export async function loadSettings() {
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY)
     if (raw) {
-      settingsState = { ...SETTINGS_DEFAULT, ...JSON.parse(raw) }
+      settingsState = { ...SETTINGS_DEFAULT, ...JSON.parse(raw), reduceMotion: false }
       setHapticsEnabled(settingsState.haptics)
       setHapticsStrong(settingsState.hapticStrong)
       emit()
+      AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsState)).catch(() => {})
     }
   } catch (_) {}
 }
@@ -95,7 +96,7 @@ export function useTheme() {
       scale,
       bw: st.highContrast ? 3 : 2,
       touch: st.bigTargets ? 60 : 48,
-      reduce: true,
+      reduce: !!(st.reduceMotion || sysReduce),
       fs: (n) => Math.round(n * scale),
       cs: (n) => Math.round(n * scale * (st.codeScale || 1)),
       focus: !!st.focusMode,

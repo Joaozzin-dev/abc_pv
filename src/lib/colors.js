@@ -9,8 +9,8 @@ export const LIGHT = {
   bannerBlob: '#28413F',
   bannerEdge: '#0B171B',
   ink: '#132228',
-  inkSoft: '#344B4D',
-  muted: '#4F615D',
+  inkSoft: '#2A3C3E',
+  muted: '#3A4A47',
   line: '#D3CBAF',
   track: '#82968A',
 
@@ -77,7 +77,7 @@ export const DARK = {
   bannerEdge: '#071014',
   ink: '#F5EED2',
   inkSoft: '#D9DCCB',
-  muted: '#B0C0B7',
+  muted: '#C5D4CB',
   line: '#3A504F',
   track: '#637C72',
 

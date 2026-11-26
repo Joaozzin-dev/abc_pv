@@ -298,9 +298,7 @@ export const ABC_GUIDE = {
       title: 'Estrutura',
       body: `algoritmo "nome"
 memoria
-    // declarações
 inicio
-    // comandos
 fim`,
     },
     {

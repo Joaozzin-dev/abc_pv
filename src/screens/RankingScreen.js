@@ -1,9 +1,10 @@
 
-import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Image, StyleSheet } from 'react-native'
+import { useEffect, useMemo, useState, useRef } from 'react'
+import { ActivityIndicator, Image, StyleSheet, Animated } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { View, Text, ScrollView, Pressable, Ionicons } from '../lib/themedRN'
 import { C } from '../lib/colors'
+import { readableOn } from '../lib/contrast'
 import { useStore } from '../store/useStore'
 import { sfx } from '../lib/sounds'
 import { playRankingOpen } from '../lib/feedback'
@@ -49,13 +50,29 @@ function Medal({ cargo, state }) {
   const big = state === 'current'
   const size = big ? 78 : 54
   const locked = state === 'locked'
+  const pulse = useRef(new Animated.Value(1)).current
+  useEffect(() => {
+    if (!big || t.reduce) return undefined
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1.08, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ])
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [big, t.reduce, pulse])
+  const iconColor = locked ? C.lockIcon : readableOn(C.onPrimary || '#FFFFFF', locked ? C.lockFace : cargo.color)
+  const body = (
+    <View style={{ opacity: state === 'earned' ? 0.85 : 1 }}>
+      <PixelFrame size={size} px={big ? 4 : 3} bg={locked ? C.lockFace : cargo.color} edge={big ? C.ink : locked ? C.line : C.ink}>
+        <Ionicons name={locked ? 'lock-closed' : cargo.icon} size={t.fs(big ? 32 : 22)} color={iconColor} />
+      </PixelFrame>
+    </View>
+  )
   return (
     <View style={s.medalWrap} accessible accessibilityLabel={`${cargo.name}${big ? ', cargo atual' : locked ? ', bloqueado' : ', conquistado'}`}>
-      <View style={{ opacity: state === 'earned' ? 0.85 : 1 }}>
-        <PixelFrame size={size} px={big ? 4 : 3} bg={locked ? C.lockFace : cargo.color} edge={big ? C.ink : locked ? C.line : C.ink}>
-          <Ionicons name={locked ? 'lock-closed' : cargo.icon} size={t.fs(big ? 32 : 22)} color={locked ? C.lockIcon : C.white} />
-        </PixelFrame>
-      </View>
+      {big ? <Animated.View style={{ transform: [{ scale: pulse }] }}>{body}</Animated.View> : body}
       <Text numberOfLines={1} style={[s.medalName, big && s.medalNameBig, locked && { color: C.muted }]}>
         {cargo.name}
       </Text>
@@ -87,15 +104,29 @@ function RowAvatar({ avatarId, size = 48 }) {
 }
 
 function PlayerRow({ r, pos, game }) {
-  const [, s] = useS()
+  const [t, s] = useS()
   const sub = game ? `${fmtTime(Number.isFinite(r.timeMs) ? r.timeMs : null)} · ${r.xp} XP` : `${r.xp} XP`
+  const opacity = useRef(new Animated.Value(0)).current
+  const y = useRef(new Animated.Value(12)).current
+  useEffect(() => {
+    if (t.reduce) {
+      opacity.setValue(1)
+      y.setValue(0)
+      return undefined
+    }
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 320, delay: Math.min(pos, 12) * 45, useNativeDriver: true }),
+      Animated.timing(y, { toValue: 0, duration: 320, delay: Math.min(pos, 12) * 45, useNativeDriver: true }),
+    ]).start()
+  }, [pos, t.reduce, opacity, y])
   return (
+    <Animated.View style={{ opacity, transform: [{ translateY: y }], marginBottom: 8 }}>
     <PixelBox
       fill={r.me ? C.violetSoft : C.card}
       edge={r.me ? C.violet : C.line}
       shadow={r.me ? C.violet : C.line}
       pad={10}
-      style={{ marginBottom: 8 }}
+      style={{ marginBottom: 0 }}
     >
       <View style={s.row} accessible accessibilityLabel={`${pos}º lugar, ${r.me ? 'você' : r.name}, ${r.score} acertos, ${r.xp} XP`}>
         <PosBadge pos={pos} />
@@ -112,6 +143,7 @@ function PlayerRow({ r, pos, game }) {
         </View>
       </View>
     </PixelBox>
+    </Animated.View>
   )
 }
 
@@ -120,7 +152,7 @@ function Notice({ icon = 'flash', children, onPress, style }) {
   const body = (
     <PixelBox fill={C.orangeSoft} edge={C.orange} shadow={C.orange} pad={10} style={style}>
       <View style={s.notice}>
-        <Ionicons name={icon} size={t.fs(18)} color={C.orangeDark} />
+        <Ionicons name={icon} size={t.fs(18)} color={C.orangeInk || C.orangeDark} />
         <Text style={s.noticeText}>{children}</Text>
       </View>
     </PixelBox>
@@ -231,6 +263,19 @@ export default function RankingScreen() {
 
   const isFeed = tab === 'feed'
   const isLeague = tab === 'liga'
+  const headerOp = useRef(new Animated.Value(0)).current
+  const headerY = useRef(new Animated.Value(-16)).current
+  useEffect(() => {
+    if (t.reduce) {
+      headerOp.setValue(1)
+      headerY.setValue(0)
+      return undefined
+    }
+    Animated.parallel([
+      Animated.timing(headerOp, { toValue: 1, duration: 400, useNativeDriver: true }),
+      Animated.spring(headerY, { toValue: 0, friction: 7, tension: 50, useNativeDriver: true }),
+    ]).start()
+  }, [t.reduce, headerOp, headerY])
   const valeKey = tab === 'vale2' ? 'vale2' : 'vale1'
   const mine = progress[valeKey]
 
@@ -241,12 +286,12 @@ export default function RankingScreen() {
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
-      <View style={s.header}>
+      <Animated.View style={[s.header, { opacity: headerOp, transform: [{ translateY: headerY }] }]}>
         <Text style={s.eyebrow}>{isFeed ? 'COMUNIDADE' : 'RANKING POR ACERTOS'}</Text>
         <Text style={s.title} accessibilityRole="header">
           {isFeed ? 'Feed da equipe' : isLeague ? 'Liga do Plantão' : tab === 'vale1' ? 'Plantão' : 'Sem rede'}
         </Text>
-      </View>
+      </Animated.View>
 
       <View accessibilityRole="tablist" style={s.tabs}>
         {TABS.map((tb) => {

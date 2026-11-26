@@ -49,9 +49,9 @@ export function ChunkyButton({ label, onPress, tone = 'green', icon, style, disa
 export function Msg({ tone = 'red', text }) {
   if (!text) return null
   const map = {
-    red: { bg: C.errorSoft || '#fde8e8', bd: C.errorLine || C.error || '#c44', fg: C.errorDark || '#8b1a1a', icon: 'close-circle' },
-    green: { bg: C.successSoft || '#e5f6ee', bd: C.successLine || C.success, fg: C.successDark || C.success, icon: 'checkmark-circle' },
-    orange: { bg: C.orangeSoft || '#fff4e5', bd: C.orangeLine || C.orange, fg: C.orangeDark || C.orange, icon: 'information-circle' },
+    red: { bg: C.errorSoft || '#fde8e8', bd: C.errorLine || C.error || '#c44', fg: C.errorInk || C.errorDark || '#8b1a1a', icon: 'close-circle' },
+    green: { bg: C.successSoft || '#e5f6ee', bd: C.successLine || C.success, fg: C.successInk || C.successDark || C.success, icon: 'checkmark-circle' },
+    orange: { bg: C.orangeSoft || '#fff4e5', bd: C.orangeLine || C.orange, fg: C.orangeInk || C.orangeDark || C.orange, icon: 'information-circle' },
   }
   const t = map[tone] || map.red
   return (

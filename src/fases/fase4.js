@@ -12,7 +12,6 @@ import { View, Text, TextInput, Pressable, ScrollView, Ionicons } from '../lib/t
 import { C, PERSON_COLORS } from '../lib/colors'
 import { sfx, music } from '../lib/sounds'
 import { bgm } from '../lib/bgm'
-import { buzz } from '../lib/haptics'
 import ListenButton from '../lib/ListenButton'
 import { PX, PixelBox, PixelBar, Checker } from '../lib/pixel'
 import { useTheme } from '../screens/ProfileScreen'
@@ -39,15 +38,12 @@ const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 const tap = () => sfx?.tap?.()
 const good = () => {
   sfx?.deploy?.()
-  buzz.ok()
 }
 const winFx = () => {
   sfx?.win?.()
-  buzz.win()
 }
 const bad = () => {
   sfx?.fail?.()
-  buzz.fail()
 }
 
 const fmt = (n) =>
@@ -600,9 +596,9 @@ function Say({ children }) {
 
 function Msg({ tone = 'red', text }) {
   const map = {
-    red: { bg: C.errorSoft, bd: C.errorLine, fg: C.errorDark, icon: 'close-circle' },
-    green: { bg: C.successSoft, bd: C.successLine, fg: C.successDark, icon: 'checkmark-circle' },
-    orange: { bg: C.orangeSoft, bd: C.orangeLine, fg: C.orangeDark, icon: 'information-circle' },
+    red: { bg: C.errorSoft, bd: C.errorLine, fg: C.errorInk || C.errorDark, icon: 'close-circle' },
+    green: { bg: C.successSoft, bd: C.successLine, fg: C.successInk || C.successDark, icon: 'checkmark-circle' },
+    orange: { bg: C.orangeSoft, bd: C.orangeLine, fg: C.orangeInk || C.orangeDark, icon: 'information-circle' },
   }
   const t = map[tone]
   return (
@@ -2141,10 +2137,10 @@ function Result({ stars, mistakes, onDone, insets }) {
     winFx()
   }, [])
   const chapters = [
-    ['Fase 1', 'Botão que ninguém vê não existe: contraste, tamanho e toque.', C.violetSoft, C.violetDark],
-    ['Fase 2', 'Um número errado vira um problema real para alguém.', C.blueSoft, C.blueDark],
-    ['Fase 3', 'Uma decisão do programa precisa explicar o que aconteceu.', C.pinkSoft, C.pinkDark],
-    ['Fase 4', 'Corrigir cada parte não basta: é preciso testar a experiência inteira.', C.orangeSoft, C.orangeDark],
+    ['Fase 1', 'Botão que ninguém vê não existe: contraste, tamanho e toque.', C.violetSoft, C.violetInk || C.violetDark],
+    ['Fase 2', 'Um número errado vira um problema real para alguém.', C.blueSoft, C.blueInk || C.blueDark],
+    ['Fase 3', 'Uma decisão do programa precisa explicar o que aconteceu.', C.pinkSoft, C.pinkInk || C.pinkDark],
+    ['Fase 4', 'Corrigir cada parte não basta: é preciso testar a experiência inteira.', C.orangeSoft, C.orangeInk || C.orangeDark],
   ]
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: Math.max(insets.bottom, 12) + 16, flexGrow: 1 }} showsVerticalScrollIndicator={false}>

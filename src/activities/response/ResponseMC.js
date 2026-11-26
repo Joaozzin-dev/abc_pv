@@ -2,7 +2,7 @@ import { View, Text, Pressable } from '../../lib/themedRN'
 import { C } from '../../lib/colors'
 import { PixelBox, PX } from '../../lib/pixel'
 import { MONO } from '../ui'
-
+import { buzz } from '../../lib/haptics'
 
 export default function ResponseMC({ options = [], value, onChange, disabled, mono }) {
   return (
@@ -12,7 +12,11 @@ export default function ResponseMC({ options = [], value, onChange, disabled, mo
         return (
           <Pressable
             key={opt.id}
-            onPress={() => !disabled && onChange && onChange(opt.id)}
+            onPress={() => {
+              if (disabled) return
+              buzz.tap()
+              if (onChange) onChange(opt.id)
+            }}
             disabled={disabled}
             accessibilityRole="radio"
             accessibilityState={{ selected: !!selected, disabled: !!disabled }}

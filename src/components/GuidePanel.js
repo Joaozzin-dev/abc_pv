@@ -8,7 +8,7 @@ const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 
 function Pill({ icon, label, onPress, active, tone = 'violet' }) {
   const bg = active ? (tone === 'orange' ? C.orange : C.violet) : tone === 'orange' ? C.orangeSoft : C.violetSoft
-  const fg = active ? C.white : tone === 'orange' ? C.orangeDark : C.violetDark
+  const fg = active ? C.white : tone === 'orange' ? C.orangeInk || C.orangeDark : C.violetInk || C.violetDark
   return (
     <Pressable
       onPress={onPress}
@@ -35,9 +35,9 @@ export default function GuidePanel({ mission, onTutorial }) {
     <View style={{ marginTop: 12 }}>
       {mission.task ? (
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: C.orangeSoft, borderRadius: 16, padding: 12, borderWidth: 2, borderColor: C.orangeLine }}>
-          <Ionicons name="flag" size={20} color={C.orangeDark} />
+          <Ionicons name="flag" size={20} color={C.orangeInk || C.orangeDark} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.orangeDark, fontWeight: '900', fontSize: 10, letterSpacing: 1 }}>SUA MISSÃO</Text>
+            <Text style={{ color: C.orangeInk || C.orangeDark, fontWeight: '900', fontSize: 10, letterSpacing: 1 }}>SUA MISSÃO</Text>
             <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15, lineHeight: 21, marginTop: 2 }}>{mission.task}</Text>
           </View>
         </View>
@@ -77,7 +77,7 @@ export default function GuidePanel({ mission, onTutorial }) {
           {steps.map((st, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.violetSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: C.violetDark, fontWeight: '900', fontSize: 13 }}>{i + 1}</Text>
+                <Text style={{ color: C.violetInk || C.violetDark, fontWeight: '900', fontSize: 13 }}>{i + 1}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.ink, fontWeight: '800', fontSize: 14, lineHeight: 20 }}>{st.title}</Text>
@@ -93,8 +93,8 @@ export default function GuidePanel({ mission, onTutorial }) {
                         key={k}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: ex.ok ? C.successSoft : C.errorSoft }}
                       >
-                        <Ionicons name={ex.ok ? 'checkmark-circle' : 'close-circle'} size={14} color={ex.ok ? C.successDark : C.errorDark} />
-                        <Text style={{ fontFamily: MONO, fontWeight: '800', fontSize: 12, color: ex.ok ? C.successDark : C.errorDark }}>{ex.label}</Text>
+                        <Ionicons name={ex.ok ? 'checkmark-circle' : 'close-circle'} size={14} color={ex.ok ? C.successInk || C.successDark : C.errorInk || C.errorDark} />
+                        <Text style={{ fontFamily: MONO, fontWeight: '800', fontSize: 12, color: ex.ok ? C.successInk || C.successDark : C.errorInk || C.errorDark }}>{ex.label}</Text>
                       </View>
                     ))}
                   </View>
@@ -112,8 +112,8 @@ export default function GuidePanel({ mission, onTutorial }) {
             accessibilityRole="alert"
             style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', backgroundColor: C.orangeSoft, borderColor: C.orangeLine, borderWidth: 2, borderRadius: 16, padding: 12, marginTop: 10 }}
           >
-            <Ionicons name="bulb" size={20} color={C.orangeDark} />
-            <Text style={{ flex: 1, color: C.orangeDark, fontWeight: '700', fontSize: 13, lineHeight: 19 }}>{h}</Text>
+            <Ionicons name="bulb" size={20} color={C.orangeInk || C.orangeDark} />
+            <Text style={{ flex: 1, color: C.orangeInk || C.orangeDark, fontWeight: '700', fontSize: 13, lineHeight: 19 }}>{h}</Text>
           </View>
         ))}
     </View>

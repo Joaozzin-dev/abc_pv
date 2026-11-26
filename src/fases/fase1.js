@@ -39,15 +39,12 @@ const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 const tap = () => sfx?.tap?.()
 const good = () => {
   sfx?.deploy?.()
-  buzz.ok()
 }
 const winFx = () => {
   sfx?.win?.()
-  buzz.win()
 }
 const bad = () => {
   sfx?.fail?.()
-  buzz.fail()
 }
 
 const KW = new Set(['algoritmo', 'var', 'inicio', 'fim', 'leia', 'escreval', 'escreva'])
@@ -251,9 +248,9 @@ function Bubble({ who, label, tone, children }) {
 
 function Msg({ tone = 'red', text }) {
   const map = {
-    red: { bg: C.errorSoft, bd: C.errorLine, fg: C.errorDark, icon: 'close-circle' },
-    green: { bg: C.successSoft, bd: C.successLine, fg: C.successDark, icon: 'checkmark-circle' },
-    orange: { bg: C.orangeSoft, bd: C.orangeLine, fg: C.orangeDark, icon: 'information-circle' },
+    red: { bg: C.errorSoft, bd: C.errorLine, fg: C.errorInk || C.errorDark, icon: 'close-circle' },
+    green: { bg: C.successSoft, bd: C.successLine, fg: C.successInk || C.successDark, icon: 'checkmark-circle' },
+    orange: { bg: C.orangeSoft, bd: C.orangeLine, fg: C.orangeInk || C.orangeDark, icon: 'information-circle' },
   }
   const t = map[tone]
   return (
@@ -374,7 +371,10 @@ function DragRow({ id, top, dragging, h, disabled, ok, onUp, onDown, canUp, canD
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => h.current.start(id),
+      onPanResponderGrant: () => {
+        buzz.tap()
+        h.current.start(id)
+      },
       onPanResponderMove: (_, g) => h.current.move(id, g.dy),
       onPanResponderRelease: () => h.current.end(id),
       onPanResponderTerminate: () => h.current.end(id),
@@ -1308,9 +1308,9 @@ export default function Fase1({ onClose, onFinish }) {
 
 function Result({ stars, mistakes, onDone, insets }) {
   const learned = [
-    ['algoritmo · inicio · fim', C.orangeSoft, C.orangeDark],
-    ['caractere · real', C.blueSoft, C.blueDark],
-    ['leia × escreval', C.violetSoft, C.violetDark],
+    ['algoritmo · inicio · fim', C.orangeSoft, C.orangeInk || C.orangeDark],
+    ['caractere · real', C.blueSoft, C.blueInk || C.blueDark],
+    ['leia × escreval', C.violetSoft, C.violetInk || C.violetDark],
   ]
   return (
     <View style={{ flex: 1, paddingHorizontal: 18, justifyContent: 'center' }}>

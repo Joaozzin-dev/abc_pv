@@ -15,8 +15,10 @@ export function withHaptics(p) {
   }
   if (typeof onLongPress === 'function') {
     out.onLongPress = (e) => {
-      buzz.longPress()
-      return onLongPress(e)
+      const before = hapticCount()
+      const result = onLongPress(e)
+      if (hapticCount() === before) buzz.longPress()
+      return result
     }
   }
   if (disabled && (typeof onPress === 'function' || typeof onLongPress === 'function')) {
