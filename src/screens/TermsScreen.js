@@ -1,14 +1,7 @@
-/**
- * Termos de Uso + Aviso de Privacidade + Créditos e Contato (linguagem simples) em um arquivo só.
- * Uso: <TermsScreen theme={t} initialTab="privacy" onClose={() => ...} />  (abra dentro de um <Modal>)
- * initialTab: 'terms' | 'privacy' | 'credits'
- * `theme` vem de useTheme() (ProfileScreen.js); sem ele, usa o visual padrão.
- *
- * ATENÇÃO: confira CONTACT e revise com um(a) advogado(a) antes de publicar.
- * Cada frase aqui descreve algo que o backend precisa fazer de verdade (retenção, exclusão, etc.).
- */
+
 import { useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from 'react-native'
+import { View, Text, StyleSheet, ScrollView, Linking } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 
@@ -16,10 +9,10 @@ export const TERMS_VERSION = '2026-10-12'
 export const LAST_UPDATE_LABEL = '12 de outubro de 2026'
 
 export const CONTACT = {
-  controller: 'Equipe de desenvolvimento do ab.c', // CONFIRMAR: nome da pessoa física ou jurídica responsável
-  email: 'joao-rodrigues.jr@aluno.unb.br', // CONFIRMAR: ideal trocar por um e-mail do projeto
-  responseDays: 15, // prazo que você realmente consegue cumprir
-  deletionDays: 30, // prazo em que o backend apaga de fato os dados após o pedido
+  controller: 'Equipe de desenvolvimento do ab.c', 
+  email: 'joao-rodrigues.jr@aluno.unb.br', 
+  responseDays: 15, 
+  deletionDays: 30, 
 }
 
 export function mailtoRequest(kind, handle) {
@@ -27,7 +20,6 @@ export function mailtoRequest(kind, handle) {
   return `mailto:${CONTACT.email}?subject=${subject}`
 }
 
-/* ------------------------------ TERMOS ------------------------------ */
 
 const TERMS = [
   { title: 'O que é o app', body: 'O ab.c é um projeto educacional que ensina programação introdutória e acessibilidade digital por fases e desafios. Ao criar uma conta, você concorda em usar o app de forma respeitosa.' },
@@ -38,7 +30,6 @@ const TERMS = [
   { title: 'Mudanças', body: 'Se estes termos mudarem de forma relevante, avisaremos no app e pediremos um novo aceite.' },
 ]
 
-/* ----------------------------- PRIVACIDADE ----------------------------- */
 
 const PRIVACY = [
   { title: 'Quem cuida dos seus dados', body: `${CONTACT.controller}. Contato sobre privacidade: ${CONTACT.email}.` },
@@ -55,14 +46,13 @@ const PRIVACY = [
   { title: 'Mudanças neste aviso', body: 'Se este aviso mudar de forma relevante, avisaremos no app. Quando a lei exigir, pediremos um novo consentimento: continuar usando o app não substitui essa autorização. A versão em vigor fica sempre disponível aqui.' },
 ]
 
-/* ------------------------------ CRÉDITOS ------------------------------ */
 
 const TEAM = [
   'Renan de Almeida Freire',
   'João Pedro Rodrigues de Souza',
   'Rafaela Luli Romero Ribeiro',
   'Vitor Fontes Cavalcante',
-].sort((a, b) => a.localeCompare(b, 'pt-BR')) // ordem alfabética
+].sort((a, b) => a.localeCompare(b, 'pt-BR')) 
 
 const REFERENCES = [
   {
@@ -129,7 +119,6 @@ const initials = (name) => {
 
 const BOOK = 'FORBELLONE, André Luiz Villar; EBERSPÄCHER, Henri Frederico. Lógica de Programação: a construção de algoritmos e estruturas de dados. 4. ed. São Paulo: Bookman, 2022.'
 
-/* ------------------------------- TELA ------------------------------- */
 
 const TABS = [['terms', 'Termos'], ['privacy', 'Privacidade'], ['credits', 'Créditos']]
 const TITLES = { terms: 'Termos de Uso', privacy: 'Aviso de Privacidade', credits: 'Créditos e contato' }

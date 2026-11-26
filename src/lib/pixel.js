@@ -1,14 +1,10 @@
-/**
- * lib/pixel.js — peças da identidade pixel art do app (usadas por Feed e Perfil).
- * Só usa tokens C.*, então funciona nos temas claro, escuro e alto contraste.
- */
+
 import { ActivityIndicator, StyleSheet } from 'react-native'
 import { View, Text, Pressable } from './themedRN'
 import { C } from './colors'
 
-export const PX = 4 // tamanho de "1 pixel" da interface
+export const PX = 4
 
-// Retângulo com cantos "mordidos" (degrau de 1 pixel), feito com duas Views em cruz.
 export function Shape({ color, inset = 0, top = 0, px = PX }) {
   const a = { position: 'absolute', backgroundColor: color }
   return (
@@ -19,7 +15,6 @@ export function Shape({ color, inset = 0, top = 0, px = PX }) {
   )
 }
 
-// Caixa pixelada: sombra dura embaixo + borda + preenchimento. Afunda quando `pressed`.
 export function PixelBox({ fill, edge, shadow, style, pad = PX * 2, children, pressed }) {
   return (
     <View style={[{ paddingBottom: PX }, style]}>
@@ -33,7 +28,6 @@ export function PixelBox({ fill, edge, shadow, style, pad = PX * 2, children, pr
   )
 }
 
-// Cartão tocável: a caixa pixelada afunda ao tocar.
 export function PressCard({ onPress, label, style, children, fill = C.card, edge = C.line, shadow = C.line, pad = 14 }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={style}>
@@ -46,7 +40,6 @@ export function PressCard({ onPress, label, style, children, fill = C.card, edge
   )
 }
 
-// Desenhos em grade 7x7 (um quadradinho por "X").
 export const GLYPHS = {
   star: ['...X...', '..XXX..', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'],
   bolt: ['....XX.', '...XX..', '..XX...', '.XXXXX.', '...XX..', '..XX...', '.XX....'],
@@ -66,7 +59,6 @@ export function PixelGlyph({ name, color, u = 5 }) {
   )
 }
 
-// Moldura quadrada com contorno em degrau (avatares, personagens).
 export function PixelFrame({ size, bg, edge = C.ink, px = 3, children, style }) {
   const inset = px * 2
   return (
@@ -80,7 +72,6 @@ export function PixelFrame({ size, bg, edge = C.ink, px = 3, children, style }) 
   )
 }
 
-// Faixa quadriculada (o "chão" de banners, cartões e painéis).
 export function Checker({ tint, n = 24, h = 8 }) {
   return (
     <View style={{ flexDirection: 'row', height: h }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -93,7 +84,6 @@ export function Checker({ tint, n = 24, h = 8 }) {
   )
 }
 
-// Barra de progresso em bloco (sem cantos arredondados).
 export function PixelBar({ pct = 0, color = C.primary, h = 12 }) {
   return (
     <View
@@ -106,7 +96,6 @@ export function PixelBar({ pct = 0, color = C.primary, h = 12 }) {
   )
 }
 
-/** Botão pixelado: afunda ao tocar. `fs` e `touch` vêm do tema (tamanho do texto e área de toque). */
 export function Btn({ label, onPress, color = C.blue, dark = C.blueDark, ink = C.white, busy, small, glyph, glyphColor, a11y, fs = (n) => n, touch = 40, style }) {
   return (
     <Pressable

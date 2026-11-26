@@ -6,7 +6,7 @@
 
   **Aprender a programar é descobrir o que a tecnologia pode fazer. Aprender sobre acessibilidade é descobrir para quem ela deve funcionar.**
 
-  Universidade de Brasília (UnB) · Educação · Gratuito
+  Aplicativo de programação feito para estudantes surdos · Universidade de Brasília (UnB) · Gratuito
 
   <br />
 
@@ -34,11 +34,11 @@
 
 > A tecnologia pode abrir caminhos, mas também pode criar barreiras. Tudo depende de como ela é pensada.
 
-O **AB.c, Aprendizagem, Barreiras e Computação** nasceu de uma proposta simples: aproximar o ensino de programação de uma questão que nem sempre recebe a atenção que merece, a acessibilidade digital.
+O **AB.c, Aprendizagem, Barreiras e Computação** é um aplicativo para **ensinar programação a estudantes surdos**. Ele foi pensado desde o início para quem não escuta: o app não depende de som em nenhum momento, e cada aviso, acerto ou erro chega por texto, ícone e vibração.
 
-Desenvolvido por estudantes da **Universidade de Brasília (UnB)**, para a disciplina de **Informática e Sociedade**, o projeto une computação, educação e inclusão em uma experiência de aprendizagem voltada especialmente para estudantes do ensino médio.
+Desenvolvido por estudantes da **Universidade de Brasília (UnB)**, para a disciplina de **Informática e Sociedade**, o projeto une computação, educação e inclusão em uma experiência voltada especialmente para estudantes do ensino médio.
 
-Aqui, aprender programação não se resume a decorar comandos ou descobrir onde está faltando um ponto e vírgula. A proposta é experimentar, resolver problemas e entender como as decisões de quem desenvolve um sistema afetam as pessoas que vão utilizá-lo.
+Aqui, aprender programação não se resume a decorar comandos ou descobrir onde está faltando um ponto e vírgula. A proposta é experimentar, resolver problemas e entender como as decisões de quem desenvolve um sistema afetam as pessoas que vão utilizá-lo, inclusive as pessoas surdas.
 
 Porque escrever código é apenas parte do trabalho. A outra parte é pensar em quem está do outro lado da tela.
 
@@ -56,6 +56,29 @@ No AB.c, os conceitos de programação aparecem em desafios práticos. Em vez de
 - **Um problema para resolver: a Loja do Tonho** — Entre em um cenário inspirado no cotidiano, investigue dificuldades de uso e aplique seus conhecimentos para melhorar a experiência de quem precisa utilizar o sistema.
 
 Cada desafio conecta o raciocínio computacional a uma situação concreta. A ideia não é apenas descobrir se o código funciona, mas também refletir sobre como ele funciona para as pessoas.
+
+---
+
+## FEITO PARA SURDOS
+
+O AB.c não é um app comum com recursos de acessibilidade colocados depois. As decisões de design partem da experiência de quem é surdo:
+
+- **Nenhum som.** O app não toca música, efeitos nem voz, e nenhuma informação depende de áudio. Não é preciso fone de ouvido, volume ou legenda.
+- **Vibração em todo toque.** Todo botão responde com uma vibração curta, e acertos, erros e vitórias vibram de jeitos diferentes. Em Perfil, a opção **Vibração mais forte** reforça o toque para quem sente pouco, e a vibração inteira pode ser desligada.
+- **Estado nunca só pela cor.** Acerto, erro e progresso aparecem com texto e ícone ("Correto", "Ainda não"), para não depender de cor nem de som.
+- **Texto curto e direto.** Cada tela pede uma decisão por vez, com frases simples, porque o português escrito costuma ser a segunda língua de quem tem a Língua Brasileira de Sinais (Libras) como primeira.
+- **Voz como transcrição.** Quando uma situação envolve fala, ela aparece escrita por completo, com a etiqueta "FALA REGISTRADA".
+- **Menos movimento.** As animações ficam sempre reduzidas, e o **Modo foco** mostra só o essencial da missão.
+- **Leitura confortável.** Há tema claro e escuro, alto contraste com bordas mais grossas, ajuste do tamanho do texto e **áreas de toque maiores** em Perfil.
+- **Confirmação ao sair.** Ao apertar Voltar na tela inicial, o app pergunta se a pessoa realmente quer sair, para que um toque sem querer não feche o app.
+
+### Uma pessoa surda dentro do desafio
+
+Na última fase, um dos cenários tem a **Beatriz, que é surda**. Para ela, um som de notificação mais alto não resolve nada, e o estudante aprende na prática que o som nunca pode ser o único aviso de um programa.
+
+### O que ainda não existe
+
+Vídeos em **Libras** ainda não fazem parte do app. Incluí-los depende de produção de conteúdo com a comunidade surda e está entre os próximos passos do projeto.
 
 ---
 
@@ -103,10 +126,11 @@ O AB.c é um projeto acadêmico distribuído gratuitamente em formato APK. Como 
 | **Desenvolvimento** | Estudantes da Universidade de Brasília (UnB) |
 | **Disciplina** | Informática e Sociedade |
 | **Categoria** | Educação · Computação |
+| **Público** | Estudantes surdos do ensino médio |
 | **Plataforma** | Android |
 | **Versão mínima** | Android 7.0 ou posterior |
 | **Tamanho aproximado** | 65 MB |
-| **Idioma** | Português |
+| **Idioma** | Português escrito, sem áudio |
 | **Preço** | Gratuito |
 | **Distribuição** | Arquivo APK |
 

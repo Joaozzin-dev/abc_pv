@@ -1,7 +1,4 @@
-/**
- * Referências e créditos — não copiar PDFs/slides de terceiros.
- * Só tópicos + links com atribuição.
- */
+
 export const REFERENCES = [
   {
     id: 'wcag22',

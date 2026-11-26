@@ -1,21 +1,7 @@
-/**
- * Coach ancorado nos elementos reais da tela.
- *
- * Como usar:
- *  - Envolva o trecho que quer destacar com <CoachTarget id="main">...</CoachTarget>
- *    (ou use a prop target="main" em CodeCard / ChunkyButton).
- *  - Cada missão declara coach: [{ target: 'main', title, text }]
- *  - const coach = useCoach(chave, marks)  →  <ScrollView ref={coach.scrollRef} onScroll={coach.onScroll} />
- *  - <CoachOverlay ctrl={coach} enabled={...} />
- *
- * Comportamento:
- *  - mede o alvo de verdade (measureInWindow), então funciona em qualquer tela/scroll
- *  - rola até o alvo se ele estiver fora da área visível
- *  - pula passos cujo alvo não existe na etapa atual
- *  - aparece uma vez por missão; coach.reopen() chama de novo (botão "?")
- */
+
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { View, Text, Pressable, StyleSheet, Animated, Easing, Modal, useWindowDimensions } from 'react-native'
+import { View, Text, StyleSheet, Animated, Easing, Modal, useWindowDimensions } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { C } from '../lib/colors'
 import { useTheme } from '../screens/ProfileScreen'
@@ -83,12 +69,11 @@ export function CoachOverlay({ ctrl, enabled = true }) {
   const { width: W, height: H } = useWindowDimensions()
   const [active, setActive] = useState([])
   const [step, setStep] = useState(0)
-  const [rect, setRect] = useState(undefined) // undefined = medindo · null = não achou
+  const [rect, setRect] = useState(undefined)
   const bob = useRef(new Animated.Value(0)).current
   const glow = useRef(new Animated.Value(0)).current
   const visible = !!ctrl && ctrl.visible && enabled
 
-  // 1) ao abrir: espera o layout assentar e fica só com os passos que existem agora
   useEffect(() => {
     if (!visible) {
       setActive([])
@@ -104,7 +89,6 @@ export function CoachOverlay({ ctrl, enabled = true }) {
     return () => clearTimeout(t)
   }, [visible, ctrl && ctrl.marks])
 
-  // 2) a cada passo: mede o alvo e rola até ele se precisar
   useEffect(() => {
     const m = active[step]
     if (!visible || !m) return
@@ -130,7 +114,6 @@ export function CoachOverlay({ ctrl, enabled = true }) {
     }
   }, [visible, active, step])
 
-  // animações
   useEffect(() => {
     if (!visible) return
     const a = Animated.loop(

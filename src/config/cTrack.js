@@ -1,8 +1,4 @@
-/**
- * Trilha C introdutória — tópicos inspirados em material público (MC202 Unicamp / Curso de C),
- * adaptados ao Ensino Médio. Não copia slides/PDF.
- * Ref: https://www.ic.unicamp.br/~rafael/mc202.html
- */
+
 export const C_LESSONS = [
   {
     id: 'c1',

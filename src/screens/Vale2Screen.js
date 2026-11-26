@@ -11,10 +11,7 @@ import { reviewSummary } from '../lib/semRede/adaptive.js'
 import { theme } from '../lib/semRede/theme.js'
 import SemRedeMechanic, { Control } from './SemRedeMechanic.js'
 
-/** No imports from absent app modules. All existing integrations are injected.
- * onFinish receives score/xp/mistakes/goal plus runId/timeMs/combo.
- * It must commit idempotently and resolve only after durable persistence.
- */
+
 export default function Vale2Screen({userId,progress={},onClose,onFinish,rewardFor,onAttempt,
   colors=theme,storage=AsyncStorage,bank=BANK,audio,soundEnabled=false}) {
   const [state,setState]=useState(null), [error,setError]=useState(''), [busy,setBusy]=useState(false), [completed,setCompleted]=useState(false)
@@ -48,8 +45,6 @@ export default function Vale2Screen({userId,progress={},onClose,onFinish,rewardF
   }
   function start(goal) {transact(old=>{let session=createSession({goal,id:`${encodeURIComponent(userId)}:${Date.now()}:${Math.random().toString(36).slice(2)}`});session=advance(session,old.memory,bank);return {...old,session}})}
   function patch(partial){transact(old=>({...old,session:{...old.session,...partial}}))}
-  // Text changes are immediate, with ordered persistence; never drop keystrokes
-  // or dismiss the keyboard by disabling the editor during a disk write.
   function editAnswer(answer) {
     const old=stateRef.current, repo=repoRef.current
     if(lock.current || !old?.session || !repo)return
@@ -66,7 +61,6 @@ export default function Vale2Screen({userId,progress={},onClose,onFinish,rewardF
       const current=stateRef.current?.session
       AccessibilityInfo.announceForAccessibility(current?.feedback?.observed||'')
       if(soundEnabled) audioRef.current?.[pending.correct?'good':'bad']?.()
-      // Memory bridge failure must not lose or roll back the local learning result.
       try {await onAttemptRef.current?.({...pending,question:q})} catch {setError('O resultado foi salvo no aparelho; a ajuda da jornada não foi sincronizada.')}
     }
   }
@@ -74,7 +68,6 @@ export default function Vale2Screen({userId,progress={},onClose,onFinish,rewardF
     await transact(async old=>{
       if(typeof onFinish!=='function')throw new Error('Configure a gravação dos resultados antes de encerrar.')
       const finished=finalize(old.session)
-      // Save the result before external commit. On crash, reopening retries same runId.
       const pending={...old,session:finished};await repoRef.current.save(pending);stateRef.current=pending;setState(pending)
       await onFinish(finished.result)
       setCompleted(true)

@@ -1,9 +1,6 @@
-/**
- * Stub — Guia ABC / referência rápida.
- * Substitua pelo conteúdo real quando tiver a tela pronta.
- * Se o arquivo já existir com outro nome, apague este e corrija o import em Root.js.
- */
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native'
+
+import { View, Text, StyleSheet, ScrollView } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useStore } from '../store/useStore'
 

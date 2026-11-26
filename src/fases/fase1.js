@@ -18,10 +18,9 @@ import ListenButton from '../lib/ListenButton'
 import { PX, PixelBox, PixelBar, Checker } from '../lib/pixel'
 import { useTheme } from '../screens/ProfileScreen'
 
-// escala de texto do tema (atualizada a cada render da fase)
 let fs = (n) => n
-let cs = (n) => n // texto de código
-let focusOn = false // modo foco
+let cs = (n) => n
+let focusOn = false
 import { CoachOverlay, CoachTarget, useCoach } from '../components/CoachMarks'
 import GuidePanel from '../components/GuidePanel'
 import {
@@ -33,17 +32,8 @@ import {
   startMissionTimer,
 } from './learningMemory'
 
-/**
- * FASE 1 — Conhecendo a linguagem
- * 1 Arrastar e organizar · 2 Completar lacunas · 3 Investigar e tocar · 4 Escrever
- *
- * Uso:  <Fase1 onClose={() => ...} onFinish={({ mistakes, stars }) => ...} />
- * Arquivo autônomo: não depende de DuoButton, themes, Illustrations, CharacterArt nem SarueMascot.
- */
 
-/* ------------------------------------------------------------------ */
-/*  PALETA                                                             */
-/* ------------------------------------------------------------------ */
+
 const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 
 const tap = () => sfx?.tap?.()
@@ -60,9 +50,6 @@ const bad = () => {
   buzz.fail()
 }
 
-/* ------------------------------------------------------------------ */
-/*  COLORIZADOR DE CÓDIGO                                              */
-/* ------------------------------------------------------------------ */
 const KW = new Set(['algoritmo', 'var', 'inicio', 'fim', 'leia', 'escreval', 'escreva'])
 const TYPES = new Set(['real', 'caractere', 'inteiro'])
 
@@ -90,9 +77,6 @@ function Colored({ text, size = 14, style }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  PEÇAS VISUAIS                                                      */
-/* ------------------------------------------------------------------ */
 function ChunkyButton({ target, ...rest }) {
   return target ? (
     <CoachTarget id={target}>
@@ -341,7 +325,6 @@ function Headphones({ size = 56 }) {
   )
 }
 
-/** Tela da loja: acende conforme o jogador acerta. */
 function StoreScreen({ lines = [], lit, emptyText = 'Tela apagada…' }) {
   return (
     <View
@@ -374,9 +357,6 @@ function StoreScreen({ lines = [], lit, emptyText = 'Tela apagada…' }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 1 — ARRASTAR E ORGANIZAR                                    */
-/* ------------------------------------------------------------------ */
 const ROW_H = 50
 const STEP = ROW_H + 8
 
@@ -565,9 +545,6 @@ function DragOrder({ onMistake, onSolved, lock }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 2 — COMPLETAR LACUNAS                                       */
-/* ------------------------------------------------------------------ */
 const FILL_LINES = [
   [{ t: 'algoritmo "preco_do_fone"' }],
   [{ t: 'var' }],
@@ -694,7 +671,6 @@ function FillBlanks({ onMistake, onSolved }) {
 
       {msg ? <Msg tone="red" text={msg} /> : null}
 
-      {/* A loja se atualiza a cada acerto */}
       <View style={s.shopCard}>
         <Text style={s.eyebrow}>A LOJA ATUALIZA A CADA ACERTO</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 }}>
@@ -722,9 +698,6 @@ function FillBlanks({ onMistake, onSolved }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 3 — INVESTIGAR E TOCAR                                      */
-/* ------------------------------------------------------------------ */
 const INV_LINES = [
   { id: 1, text: 'algoritmo "pedido"', why: 'Só dá nome ao programa. Não mexe na resposta da cliente.' },
   { id: 2, text: 'var', why: 'Só abre a área das variáveis. A resposta da cliente não passa por aqui.' },
@@ -813,9 +786,6 @@ function Investigate({ onMistake, onSolved }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 4 — ESCREVER                                                */
-/* ------------------------------------------------------------------ */
 const WRITE_VALUES = { nome: 'Fone Bluetooth', preco: '299.9' }
 
 function evalWrite(text) {
@@ -989,9 +959,6 @@ function WriteCode({ onMistake, onSolved }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  ROTEIRO DA FASE                                                    */
-/* ------------------------------------------------------------------ */
 
 const MISSIONS = [
   {
@@ -1180,14 +1147,10 @@ const MISSIONS = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
-/*  TELA PRINCIPAL                                                     */
-/* ------------------------------------------------------------------ */
 export default function Fase1({ onClose, onFinish }) {
   const insets = useSafeAreaInsets()
   applyTheme(useTheme())
 
-  // música de fundo da fase
   useEffect(() => {
     bgm.start()
     return () => bgm.stop()
@@ -1203,8 +1166,6 @@ export default function Fase1({ onClose, onFinish }) {
   const coachCtrl = useCoach(m.kind + idx, m.coach)
   const stars = mistakes === 0 ? 3 : mistakes <= 3 ? 2 : 1
 
-  // Conclusão garantida: o app é avisado mesmo se a pessoa sair pelo X, pelo voltar do
-  // aparelho ou no epílogo. Antes só o botão final da tela de resultado registrava a fase.
   const reported = useRef(false)
   const latest = useRef({})
   latest.current = { done: finished, mistakes, stars, onFinish }
@@ -1264,7 +1225,6 @@ export default function Fase1({ onClose, onFinish }) {
       style={{ flex: 1, paddingTop: insets.top, backgroundColor: C.bg }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* topo */}
       <View style={s.topBar}>
         <Pressable onPress={close} style={s.iconBtn} accessibilityRole="button" accessibilityLabel="Fechar fase">
           <Ionicons name="close" size={fs(24)} color={C.muted} />
@@ -1316,14 +1276,12 @@ export default function Fase1({ onClose, onFinish }) {
             </Pop>
             )}
 
-            {/* Objetivos visuais — sem parágrafo */}
             <GuidePanel key={`g${idx}`} mission={m} onTutorial={coachCtrl.reopen} />
             <View style={{ marginTop: 12 }}>
               <Body key={idx} onMistake={onMistake} onSolved={onSolved} lock={setLockScroll} />
             </View>
           </ScrollView>
 
-          {/* FAB ? — guia visual durante a resolução */}
           
 
           {solved && (
@@ -1382,9 +1340,6 @@ function Result({ stars, mistakes, onDone, insets }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/*  ESTILOS                                                            */
-/* ------------------------------------------------------------------ */
 const makeStyles = () => StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, gap: 10 },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -1446,7 +1401,6 @@ const makeStyles = () => StyleSheet.create({
   },
 })
 
-// Estilos refeitos quando o tema muda (tamanho do texto, alto contraste, escuro...).
 let s = makeStyles()
 const styleCache = new WeakMap()
 function applyTheme(t) {

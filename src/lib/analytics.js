@@ -1,15 +1,4 @@
-/**
- * Telemetria de uso no Firestore (tudo em users/{uid}/...):
- *   sessions/{sid}   uma por abertura do app: início, tempo ativo, último sinal, fim
- *   events/{id}      linha do tempo: screen_view (com durationMs), phase_start/finish/abandon,
- *                    progress_update, tab_press, app_foreground/background, login/logout, custom
- *   daily/{AAAA-MM-DD}  tempo ativo e nº de sessões por dia
- *   stats/summary    totais (tempo ativo total, sessões, último acesso)
- *
- * "Tempo ativo" só conta com o app em primeiro plano.
- * Eventos são agrupados e enviados a cada 15s, ao ir para segundo plano e ao sair.
- * Dentro de uma fase/tela, use:  track('question_answered', { fase: 'fase1', q: 3, correct: true, ms: 4200 })
- */
+
 import { AppState, Platform } from 'react-native'
 import { collection, doc, increment, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
 import { db } from './firebase'
@@ -35,7 +24,6 @@ function push(type, data, screen) {
   if (S.queue.length > MAX_QUEUE) S.queue.splice(0, S.queue.length - MAX_QUEUE)
 }
 
-/** Fecha o trecho de tela atual registrando quanto tempo ficou nela. */
 function closeSegment() {
   if (!S?.screen || S.screenSince == null) return
   push('screen_view', { durationMs: now() - S.screenSince }, S.screen)
@@ -53,13 +41,11 @@ export function track(type, data) {
   push(type, data)
 }
 
-/* ---- fases ---- */
 export function phaseStart(id) {
   if (!S) return
   S.phases.set(id, now())
   push('phase_start', { id })
 }
-/** outcome: 'finish' | 'close' | 'left' */
 export function phaseEnd(id, outcome, extra) {
   if (!S || !S.phases.has(id)) return 0
   const durationMs = now() - S.phases.get(id)
@@ -70,7 +56,6 @@ export function phaseEnd(id, outcome, extra) {
 }
 export const phaseOpen = (id) => !!S?.phases.has(id)
 
-/* ---- envio ---- */
 async function flush(final = false) {
   if (!S || S.flushing) return
   const s = S
@@ -121,7 +106,6 @@ function onAppState(state) {
   }
 }
 
-/** Detecta mudanças de progresso (fases e Vale) sem precisar mexer nas telas deles. */
 function watchProgress() {
   let prev = useStore.getState().progress || {}
   return useStore.subscribe(() => {
@@ -172,7 +156,6 @@ export function startTracking(account) {
   batch.commit().catch((e) => console.warn('[analytics] start falhou:', e?.code || e))
 }
 
-/** Fecha tudo e faz o último envio (precisa ser ANTES do signOut do Firebase). */
 export async function stopTracking(reason) {
   const s = S
   if (!s) return

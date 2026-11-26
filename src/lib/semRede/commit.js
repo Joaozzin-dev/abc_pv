@@ -1,8 +1,4 @@
-/** Idempotent version of the supplied xp.commitRun, for vale2 only.
- * Exactly the same score/time tie-break and weekly XP rule; no guessed vale2Score.
- * Each run ID is retained in progress.vale2.completedRunIds (do not truncate).
- * Call ONLY through one reward owner, not alongside the legacy commitRun.
- */
+
 const DAY=86400000, WEEK=7*DAY
 export function buildRunCommit(progress,result,now=Date.now()) {
   if (!result.runId || ![result.score,result.xp,result.mistakes,result.timeMs,result.combo].every(n=>Number.isSafeInteger(n)&&n>=0) || ![15,25,40].includes(result.goal)) throw new Error('Resultado inválido.')
@@ -27,7 +23,6 @@ export function createRunCommitter(store,{flushProgress}={}) {
         if (typeof st.setProgress !== 'function') throw new Error('O store deve expor setProgress.')
         st.setProgress(next.progress)
       }
-      // Retry flushing even if the synchronous in-memory ledger already contains the run.
       await flushProgress()
       return {duplicate:next.duplicate,newBest:next.newBest}
     })

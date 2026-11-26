@@ -1,13 +1,4 @@
-/**
- * Abas principais — Jornada | Ranking | Perfil
- * Integre no seu App.js com NavigationContainer.
- *
- * Exemplo:
- *   import AppTabs from './src/navigation/AppTabs'
- *   <NavigationContainer>
- *     <AppTabs firebaseDeps={{ db, auth, doc, getDoc, setDoc, ... }} />
- *   </NavigationContainer>
- */
+
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
@@ -16,11 +7,6 @@ import RankingScreen from '../screens/RankingScreen'
 import ProfileScreen from '../screens/ProfileScreen'
 import ValeSilencioScreen from '../screens/ValeSilencioScreen'
 
-// Importe suas fases
-// import Fase1 from '../fases/fase1'
-// import Fase2 from '../fases/fase2'
-// import Fase3 from '../fases/fase3'
-// import Fase4 from '../fases/fase4'
 
 const Tab = createBottomTabNavigator()
 const Stack = createNativeStackNavigator()
@@ -39,12 +25,6 @@ function JourneyStack({ firebaseDeps }) {
       <Stack.Screen name="JornadaHome">
         {(props) => <JourneyScreen {...props} firebaseDeps={firebaseDeps} />}
       </Stack.Screen>
-      {/* Descomente quando as fases estiverem no projeto:
-      <Stack.Screen name="Fase1" component={Fase1} />
-      <Stack.Screen name="Fase2" component={Fase2} />
-      <Stack.Screen name="Fase3" component={Fase3} />
-      <Stack.Screen name="Fase4" component={Fase4} />
-      */}
       <Stack.Screen name="ValeSilencio">
         {(props) => <ValeSilencioScreen {...props} firebaseDeps={firebaseDeps} />}
       </Stack.Screen>

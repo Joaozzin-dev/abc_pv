@@ -1,22 +1,13 @@
 import { useEffect, useState } from 'react'
 import { resolveInstitutionLogo } from './institutionLogos'
 
-/**
- * Identidade visual de uma instituição a partir do nome digitado/escolhido no cadastro.
- * - logo: favicon oficial do site (Google s2) quando a instituição é conhecida;
- * - senão, ícone + cor pelo tipo (universidade, técnico/IF, escola, cursinho...).
- * Nada é guardado no banco: tudo é derivado do nome na hora de desenhar.
- *
- * Para buscar o logo de QUALQUER instituição (Wikidata/Wikipedia), use o hook
- * useInstitutionLogo(info) no componente; ele cai no info.logo / ícone por tipo se nada for achado.
- */
+
 const strip = (s) =>
   String(s || '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
 
-// k: trechos (já sem acento, minúsculos) que identificam; d: domínio do site oficial
 const LOGOS = [
   { k: ['universidade de brasilia', '(unb)'], d: 'unb.br' },
   { k: ['universidade de sao paulo', '(usp)'], d: 'usp.br' },
@@ -73,7 +64,6 @@ function kindOf(n) {
 
 const cache = new Map()
 
-/** { short, place, full, kind, icon, color, label, logo, domain } — ou null se o nome estiver vazio. */
 export function institutionInfo(raw) {
   const name = String(raw || '').trim()
   if (!name) return null
@@ -87,9 +77,9 @@ export function institutionInfo(raw) {
   const m = name.match(/\(([^)]+)\)\s*$/)
   if (m) {
     const inside = m[1].trim()
-    if (!inside.includes(',') && inside.length <= 12) short = inside // sigla: (UnB), (IFB)
+    if (!inside.includes(',') && inside.length <= 12) short = inside
     else {
-      place = inside // cidade, estado
+      place = inside
       short = name.replace(/\s*\([^)]*\)\s*$/, '')
     }
   }
@@ -109,12 +99,7 @@ export function institutionInfo(raw) {
   return info
 }
 
-/**
- * Hook: devolve a melhor URL de logo conhecida (ou null).
- * Começa com info.logo (instantâneo) e troca pelo resultado da busca ampla se achar algo.
- *   const logo = useInstitutionLogo(info)
- *   logo ? <Image source={{ uri: logo }} /> : <Ionicons name={info.icon} ... />
- */
+
 export function useInstitutionLogo(info) {
   const [logo, setLogo] = useState(info?.logo || null)
   const name = info?.name

@@ -1,20 +1,9 @@
-/**
- * XP, nível e cargo do perfil + liga semanal.
- *
- * O XP só sobe na Speed Run (Vale do Silêncio). Fica guardado em
- * progress.vale1 / progress.vale2 (campos: xp, weekId, weekXp, runs, bestCombo),
- * o mesmo lugar do bestScore, então persiste pelo mesmo caminho de sempre.
- *
- * Para o perfil:
- *   const { xp, level, cargo } = useXp()
- *   cargo.name, cargo.icon, cargo.color, level.level, level.pct ...
- */
+
 import { useStore } from '../store/useStore'
 import { CARGO_COLORS } from './colors'
 
 export const VALE_KEYS = ['vale1', 'vale2']
 
-/* ------------------------------ CARGOS ------------------------------ */
 export const CARGOS = [
   { id: 'estagiario', name: 'Estagiário(a)', min: 0, icon: 'cafe', color: CARGO_COLORS.estagiario },
   { id: 'junior', name: 'Dev Júnior', min: 300, icon: 'code-slash', color: CARGO_COLORS.junior },
@@ -36,8 +25,7 @@ export function cargoFor(xp) {
   return { ...cargo, index, next, toNext: next ? next.min - v : 0 }
 }
 
-/* ------------------------------ NÍVEL ------------------------------- */
-const LEVEL_K = 150 // nível n começa em 150 * (n-1)^2 XP
+const LEVEL_K = 150
 
 export function levelInfo(xp) {
   const v = Math.max(0, xp || 0)
@@ -49,7 +37,6 @@ export function levelInfo(xp) {
   return { level, start, nextAt, span, into, pct: span ? Math.min(1, into / span) : 0, toNext: nextAt - v }
 }
 
-/* ------------------------------ TOTAIS ------------------------------ */
 export function totalXp(progress) {
   const p = progress || {}
   return VALE_KEYS.reduce((sum, k) => sum + ((p[k] && p[k].xp) || 0), 0)
@@ -57,7 +44,6 @@ export function totalXp(progress) {
 
 const DAY = 86400000
 const WEEK = 7 * DAY
-// semana começa na segunda (UTC)
 export const currentWeekId = (now = Date.now()) => Math.floor((now + 3 * DAY) / WEEK)
 const weekStart = (id) => id * WEEK - 3 * DAY
 
@@ -78,10 +64,7 @@ export function useXp() {
   return { xp, weekXp: weekXpOf(progress), level: levelInfo(xp), cargo: cargoFor(xp) }
 }
 
-/* ------------------------- GRAVAR UMA PARTIDA ----------------------- */
-/**
- * Grava XP + recorde de uma partida. Devolve { newBest, xpBefore, xpAfter }.
- */
+
 export function commitRun({ key, score, timeMs, xp, combo }) {
   const k = key === 'vale2' ? 'vale2' : 'vale1'
   try {
@@ -123,12 +106,7 @@ export function commitRun({ key, score, timeMs, xp, combo }) {
   }
 }
 
-/* ------------------------------ LIGA -------------------------------- */
-/**
- * Monta a liga da semana SÓ com jogadores reais.
- * `real` = [{ id, displayName, xp, avatarId }] (XP da semana, vindo do Firestore via useLeague).
- * Sem dados de outros jogadores, a liga mostra apenas você.
- */
+
 export function buildLeague(progress, displayName, real, myUid, myAvatarId) {
   const me = { id: 'me', displayName, xp: weekXpOf(progress), me: true, avatarId: myAvatarId }
   const others = (Array.isArray(real) ? real : [])

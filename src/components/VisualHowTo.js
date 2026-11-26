@@ -1,17 +1,14 @@
-/**
- * Guia visual durante a missão — sem mural de texto.
- * Botão "?" flutuante + folha com passos em ícones / chips de código.
- */
+
 import { useMemo, useState } from 'react'
 import {
   View,
   Text,
-  Pressable,
   Modal,
   StyleSheet,
   ScrollView,
   Platform,
 } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { C } from '../lib/colors'
@@ -19,10 +16,7 @@ import { useTheme } from '../screens/ProfileScreen'
 
 const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 
-/**
- * Faixa de objetivo no topo da missão (3 ícones, poucas palavras).
- * goals: [{ icon, label, color? }]
- */
+
 export function GoalStrip({ goals = [], title = 'O QUE FAZER' }) {
   const { c } = useTheme()
   const g = useMemo(() => goalStyles(c), [c])
@@ -91,11 +85,7 @@ const goalStyles = (c) =>
   arrow: { position: 'absolute', right: -8, top: 14 },
 })
 
-/**
- * Botão de ajuda + modal visual.
- * steps: [{ icon, title, code?, tip? }]
- * tip máximo ~6 palavras; code é chip monospace.
- */
+
 export function HowToButton({ steps = [], title = 'Como resolver' }) {
   const [open, setOpen] = useState(false)
   const insets = useSafeAreaInsets()
@@ -177,7 +167,6 @@ export function HowToButton({ steps = [], title = 'Como resolver' }) {
   )
 }
 
-/** Atalho: faixa de objetivo + FAB de ajuda */
 export function VisualHelp({ goals, steps, howTitle }) {
   return (
     <>

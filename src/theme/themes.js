@@ -1,7 +1,4 @@
-/**
- * Temas: padrão "Duo quente", claro, alto contraste, daltônico.
- * Cores primárias alinhadas ao verde educacional (#58CC02), sem copiar marca.
- */
+
 export const THEMES = {
   dark: {
     id: 'dark',

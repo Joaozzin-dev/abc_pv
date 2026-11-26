@@ -1,23 +1,5 @@
-/**
- * Banco do Treino sem rede (Vale do Silêncio · vale2).
- *
- * Trilha de 19 degraus, do "nunca vi programação" até listas, pilhas, filas e árvores,
- * seguindo a ordem dos cursos de C usados como referência (MC202/Unicamp, Curso de C/UFSC-UFMG, APC).
- * Todas as perguntas e explicações são originais.
- *
- * Cada pergunta tem uma MECÂNICA de resolução diferente:
- *   mc     escolha                    tf     verdadeiro ou falso
- *   num    digite o número (teclado)  fill   complete a lacuna com peças
- *   build  monte a linha com peças    order  ponha as linhas na ordem
- *   bug    toque na linha com erro    match  ligue os pares
- *   cells  toque na posição certa do vetor
- *
- * Dentro de cada degrau as perguntas estão em ordem crescente de dificuldade (d = 1..3).
- * `e` = explicação mostrada depois de responder.
- * Para adicionar: coloque uma linha no degrau certo. O id e a dificuldade são gerados sozinhos.
- */
 
-/* --------------------------- degraus (aulas-relâmpago) --------------------------- */
+
 export const STAGES = [
   {
     title: 'Primeiro contato',
@@ -230,7 +212,6 @@ export const STAGES = [
   },
 ]
 
-/* ------------------------------ construtores ------------------------------ */
 const mc = (q, a, w, e, code) => ({ t: 'mc', q, a, w, e, code })
 const tf = (q, a, e, code) => ({ t: 'tf', q, a, e, code })
 const num = (q, code, a, e) => ({ t: 'num', q, code, a: String(a), e })
@@ -242,7 +223,6 @@ const match = (q, pairs, e) => ({ t: 'match', q, pairs, e })
 const cells = (q, items, a, e) => ({ t: 'cells', q, cells: items, a, e })
 
 const BY_STAGE = [
-  /* 0 · Primeiro contato */
   [
     mc('O que é um algoritmo?', 'Uma sequência de passos para resolver um problema', ['Um tipo de computador', 'Um erro do programa'], 'Receita de bolo é um algoritmo: passos claros, em ordem.'),
     mc('Para que serve o compilador?', 'Traduz o código C para a linguagem da máquina', ['Corrige os erros sozinho', 'Desenha a tela do app'], 'O computador só entende código de máquina. O compilador traduz e avisa erros de sintaxe.'),
@@ -255,7 +235,6 @@ const BY_STAGE = [
     order('Monte o programa mínimo.', ['#include <stdio.h>', 'int main() {', '    printf("Oi");', '    return 0;', '}'], 'Primeiro a biblioteca, depois a main, com as instruções dentro das chaves.'),
     match('Ligue cada peça ao que ela faz.', [['main', 'Onde o programa começa'], ['printf', 'Escreve na tela'], [';', 'Termina uma instrução'], ['{ }', 'Delimitam um bloco']], 'Estas quatro peças aparecem em todo programa em C.'),
   ],
-  /* 1 · Variáveis e tipos */
   [
     mc('Qual tipo guarda o valor 42?', 'int', ['float', 'char'], 'int guarda números inteiros.'),
     mc('Qual tipo guarda o valor 3.14?', 'float', ['int', 'char'], 'float guarda números com parte decimal.'),
@@ -268,7 +247,6 @@ const BY_STAGE = [
     num('Qual o valor final de x?', ['int x = 3;', 'x = x + 2;', 'x = x * 2;'], 10, 'Primeiro x vira 5 e depois 10. O lado direito usa o valor antigo de x.'),
     match('Ligue o tipo ao que ele guarda.', [['int', 'Número inteiro'], ['float', 'Número com vírgula'], ['char', 'Um caractere'], ['=', 'Guarda um valor']], 'Escolher o tipo certo evita erros e economiza memória.'),
   ],
-  /* 2 · Contas e operadores */
   [
     num('O que aparece na tela?', ['printf("%d", 7 / 2);'], 3, 'Divisão de inteiros descarta a parte decimal.'),
     num('O que aparece na tela?', ['printf("%d", 7 % 2);'], 1, '% dá o resto da divisão: 7 = 3 × 2 + 1.'),
@@ -282,7 +260,6 @@ const BY_STAGE = [
     num('Qual o valor de c?', ['int a = 10, b = 3;', 'int c = a / b + a % b;'], 4, '10 / 3 = 3 e 10 % 3 = 1. Somando: 4.'),
     mc('Qual condição testa se n é par?', 'n % 2 == 0', ['n / 2 == 0', 'n * 2 == 0'], 'Número par deixa resto 0 quando dividido por 2.'),
   ],
-  /* 3 · Entrada e saída */
   [
     mc('Qual formato imprime um int?', '%d', ['%f', '%c'], '%d vem de "decimal".'),
     mc('Qual formato imprime um float?', '%f', ['%d', '%s'], '%f é para números com parte decimal.'),
@@ -295,7 +272,6 @@ const BY_STAGE = [
     order('Programa que lê e mostra.', ['int x;', 'scanf("%d", &x);', 'printf("%d", x);'], 'Declarar, ler, usar.'),
     match('Ligue o formato ao tipo.', [['%d', 'int'], ['%f', 'float'], ['%c', 'char'], ['%s', 'Texto']], 'O formato diz ao printf como interpretar o valor.'),
   ],
-  /* 4 · Decisões */
   [
     mc('Qual operador compara igualdade?', '==', ['=', '=>'], 'Um = guarda valor; dois == comparam.'),
     tf('if (x = 5) compara x com 5.', false, 'x = 5 guarda 5 em x. Para comparar, use ==.'),
@@ -309,7 +285,6 @@ const BY_STAGE = [
     num('Qual o valor final de r?', ['int n = 15;', 'int r = 0;', 'if (n > 10) r = r + 1;', 'if (n > 12) r = r + 1;', 'if (n > 20) r = r + 1;'], 2, 'Cada if é avaliado separadamente: os dois primeiros são verdadeiros.'),
     mc('Qual condição testa se n está entre 1 e 10 (inclusive)?', 'n >= 1 && n <= 10', ['n >= 1 || n <= 10', '1 <= n <= 10'], 'Em C escreva as duas comparações e una com &&.'),
   ],
-  /* 5 · while */
   [
     mc('O que aparece na tela?', '1 2 3', ['1 2 3 4', '0 1 2'], 'i começa em 1 e o laço roda enquanto i <= 3.', ['int i = 1;', 'while (i <= 3) {', '    printf("%d ", i);', '    i++;', '}']),
     num('Qual o valor de i ao sair do laço?', ['int i = 0;', 'while (i < 5) i++;'], 5, 'O laço para quando i < 5 fica falso, ou seja, quando i chega a 5.'),
@@ -322,7 +297,6 @@ const BY_STAGE = [
     order('Monte uma contagem regressiva.', ['int i = 3;', 'while (i > 0) {', '    printf("%d ", i);', '    i--;', '}'], 'Começa em 3 e diminui até chegar a 0.'),
     num('Qual o valor de c?', ['int n = 20, c = 0;', 'while (n > 1) {', '    n = n / 2;', '    c++;', '}'], 4, '20 → 10 → 5 → 2 → 1: foram 4 divisões.'),
   ],
-  /* 6 · for */
   [
     mc('O que aparece na tela?', '0 1 2', ['1 2 3', '0 1 2 3'], 'i começa em 0 e o laço roda enquanto i < 3.', ['for (int i = 0; i < 3; i++) {', '    printf("%d ", i);', '}']),
     mc('Quantas vezes roda for (i = 0; i < 10; i++)?', '10', ['9', '11'], 'i vale 0, 1, 2, ..., 9: são 10 valores.'),
@@ -336,7 +310,6 @@ const BY_STAGE = [
     order('Monte um for que soma de 1 a 3.', ['int s = 0;', 'for (int i = 1; i <= 3; i++) {', '    s += i;', '}'], 'O acumulador começa em 0 antes do laço.'),
     num('Qual o valor de c?', ['int c = 0;', 'for (int i = 0; i < 3; i++)', '    for (int j = 0; j < 4; j++)', '        c++;'], 12, 'Laço dentro de laço: 3 × 4 voltas.'),
   ],
-  /* 7 · Vetores */
   [
     cells('Toque no elemento v[2].', ['10', '20', '30', '40'], 2, 'Os índices começam em 0: v[0], v[1], v[2]...'),
     mc('Em int v[5], qual é o último índice válido?', '4', ['5', '1'], 'Cinco posições: índices 0 a 4.'),
@@ -350,7 +323,6 @@ const BY_STAGE = [
     order('Ler 3 números e somar.', ['int v[3], s = 0;', 'for (int i = 0; i < 3; i++) {', '    scanf("%d", &v[i]);', '    s += v[i];', '}'], 'Declara, percorre, lê e acumula.'),
     num('O que aparece na tela?', ['int m[2][3] = {{1, 2, 3}, {4, 5, 6}};', 'printf("%d", m[1][2]);'], 6, 'm[linha][coluna]: linha 1, coluna 2.'),
   ],
-  /* 8 · Strings */
   [
     mc("Que caractere marca o fim de um texto em C?", "'\\0'", ["'\\n'", "';'"], "O '\\0' (nulo) avisa onde o texto termina."),
     num('O que aparece na tela?', ['char s[10] = "casa";', 'printf("%d", strlen(s));'], 4, 'strlen conta as letras, sem o \'\\0\'.'),
@@ -363,7 +335,6 @@ const BY_STAGE = [
     order('Ler um nome e cumprimentar.', ['char nome[30];', 'scanf("%s", nome);', 'printf("Oi, %s", nome);'], 'Em texto, o scanf não leva &.'),
     num('Quantos a existem em banana?', ['char s[] = "banana";', 'int c = 0;', "for (int i = 0; s[i] != '\\0'; i++)", "    if (s[i] == 'a') c++;"], 3, 'O laço anda até o \'\\0\' contando cada a.'),
   ],
-  /* 9 · Funções */
   [
     num('O que aparece na tela?', ['int dobro(int x) { return x * 2; }', 'printf("%d", dobro(5));'], 10, 'dobro(5) devolve 10.'),
     mc('O que significa void antes do nome da função?', 'A função não devolve valor', ['A função devolve texto', 'A função é privada'], 'void quer dizer "vazio": nada é devolvido.'),
@@ -376,7 +347,6 @@ const BY_STAGE = [
     match('Ligue o termo ao significado.', [['return', 'Devolve um valor e encerra a função'], ['parâmetro', 'Valor que a função recebe'], ['void', 'Sem valor de retorno'], ['main', 'Função onde o programa começa']], 'Quatro palavras que aparecem em toda função.'),
     num('O que aparece na tela?', ['int f(int n) {', '    int s = 0;', '    for (int i = 1; i <= n; i++) s += i;', '    return s;', '}', 'printf("%d", f(4));'], 10, '1 + 2 + 3 + 4.'),
   ],
-  /* 10 · Ponteiros */
   [
     mc('O que & faz antes de uma variável?', 'Pega o endereço dela', ['Pega o valor dela', 'Soma 1'], '&x é o endereço de x.'),
     tf('int *p guarda um endereço de int.', true, 'O * na declaração diz que p é um ponteiro.'),
@@ -389,7 +359,6 @@ const BY_STAGE = [
     order('Troque dois valores com ponteiros.', ['void troca(int *a, int *b) {', '    int t = *a;', '    *a = *b;', '    *b = t;', '}'], 'Guarda um valor em t antes de sobrescrever.'),
     match('Ligue a notação ao significado.', [['&x', 'Endereço de x'], ['*p', 'Valor apontado por p'], ['int *p', 'Ponteiro para int'], ['NULL', 'Não aponta para nada']], 'Esses quatro símbolos formam a base dos ponteiros.'),
   ],
-  /* 11 · Structs */
   [
     mc('Como acessar o campo nota da variável a?', 'a.nota', ['a->nota', 'a(nota)'], 'Em variável comum use ponto.'),
     mc('Se p é ponteiro para struct, como acessar nota?', 'p->nota', ['p.nota', '*nota'], 'Com ponteiro, use a seta.'),
@@ -401,7 +370,6 @@ const BY_STAGE = [
     order('Monte a struct.', ['struct Livro {', '    int paginas;', '    float preco;', '};'], 'Campos entre chaves, terminando com ponto e vírgula.'),
     match('Ligue o termo ao significado.', [['struct', 'Agrupa campos'], ['.', 'Campo da variável'], ['->', 'Campo via ponteiro'], ['typedef', 'Apelido para um tipo']], 'Quatro peças para trabalhar com registros.'),
   ],
-  /* 12 · Memória dinâmica */
   [
     mc('Qual função reserva memória dinâmica?', 'malloc', ['free', 'sizeof'], 'malloc = memory allocation.'),
     mc('Qual função devolve a memória?', 'free', ['malloc', 'return'], 'free libera o que o malloc reservou.'),
@@ -413,7 +381,6 @@ const BY_STAGE = [
     bug('Qual linha tem erro?', ['int *p = malloc(sizeof(int));', '*p = 5;', 'free(p);', 'printf("%d", *p);'], 3, 'Depois do free, a memória não é mais sua.'),
     order('Ciclo de vida da memória dinâmica.', ['int *v = malloc(4 * sizeof(int));', 'v[0] = 1;', 'printf("%d", v[0]);', 'free(v);'], 'Reservar, usar, liberar.'),
   ],
-  /* 13 · Recursão */
   [
     mc('O que é o caso base?', 'A condição que para as chamadas', ['A primeira chamada', 'O valor de retorno da main'], 'Sem ele, a função se chama para sempre.'),
     tf('Função recursiva sem caso base roda até estourar a pilha.', true, 'Cada chamada ocupa espaço na pilha de chamadas.'),
@@ -426,7 +393,6 @@ const BY_STAGE = [
     num('O que aparece na tela?', ['int f(int n) {', '    if (n == 0) return 0;', '    return 2 + f(n - 1);', '}', 'printf("%d", f(5));'], 10, 'Soma 2 cinco vezes.'),
     num('O que aparece na tela?', ['int fib(int n) {', '    if (n < 2) return n;', '    return fib(n - 1) + fib(n - 2);', '}', 'printf("%d", fib(6));'], 8, 'Sequência: 0, 1, 1, 2, 3, 5, 8.'),
   ],
-  /* 14 · Eficiência */
   [
     mc('Acessar v[i] por índice custa:', 'O(1)', ['O(n)', 'O(n²)'], 'Vai direto à posição, sem percorrer.'),
     mc('Um único laço de 0 até n custa:', 'O(n)', ['O(1)', 'O(n²)'], 'O trabalho cresce junto com n.'),
@@ -438,7 +404,6 @@ const BY_STAGE = [
     match('Ligue a notação à descrição.', [['O(1)', 'Tempo constante'], ['O(n)', 'Cresce junto com a entrada'], ['O(n²)', 'Cresce com o quadrado da entrada'], ['O(log n)', 'Corta o problema ao meio a cada passo']], 'Notação O descreve como o custo cresce.'),
     order('Do mais rápido ao mais lento (n grande).', ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'], 'Constante < logarítmico < linear < quadrático.'),
   ],
-  /* 15 · Busca e ordenação */
   [
     mc('Busca binária exige que o vetor esteja:', 'Ordenado', ['Vazio', 'Com números repetidos'], 'Só dá para descartar metade se souber a ordem.'),
     tf('O insertion sort encaixa cada elemento na parte já ordenada.', true, 'É como ordenar cartas na mão.'),
@@ -451,7 +416,6 @@ const BY_STAGE = [
     mc('Qual é mais rápido em vetores grandes?', 'Mergesort', ['Bubble sort', 'Selection sort'], 'Mergesort custa O(n log n); os outros dois, O(n²).'),
     match('Ligue o algoritmo à ideia.', [['Bubble sort', 'Troca vizinhos fora de ordem'], ['Selection sort', 'Escolhe o menor e põe no começo'], ['Insertion sort', 'Encaixa na parte ordenada'], ['Busca binária', 'Corta o espaço ao meio']], 'Cada um tem uma estratégia diferente.'),
   ],
-  /* 16 · Listas ligadas */
   [
     mc('O que o último nó guarda em prox?', 'NULL', ['O primeiro nó', 'O endereço de si mesmo'], 'NULL marca o fim da lista.'),
     tf('Numa lista ligada acessamos o i-ésimo elemento direto, como num vetor.', false, 'É preciso percorrer nó a nó.'),
@@ -464,7 +428,6 @@ const BY_STAGE = [
     num('Qual o valor de s?', ['Lista: 2 -> 4 -> 6 -> NULL', 'int s = 0;', 'for (p = lista; p != NULL; p = p->prox)', '    s += p->valor;'], 12, '2 + 4 + 6.'),
     match('Ligue o termo ao significado.', [['nó', 'Guarda valor e ponteiro'], ['prox', 'Aponta para o próximo nó'], ['NULL', 'Fim da lista'], ['cabeça', 'Ponteiro para o primeiro nó']], 'As quatro ideias da lista ligada.'),
   ],
-  /* 17 · Pilhas e filas */
   [
     mc('Qual estrutura é LIFO (último a entrar, primeiro a sair)?', 'Pilha', ['Fila', 'Vetor'], 'Como uma pilha de pratos.'),
     mc('Qual estrutura é FIFO (primeiro a entrar, primeiro a sair)?', 'Fila', ['Pilha', 'Árvore'], 'Como a fila do banco.'),
@@ -477,7 +440,6 @@ const BY_STAGE = [
     order('Ordem de saída de uma pilha que recebeu A, B, C.', ['C', 'B', 'A'], 'LIFO: sai o último que entrou.'),
     match('Ligue a operação ao efeito.', [['push', 'Empilha'], ['pop', 'Desempilha'], ['enqueue', 'Entra no fim da fila'], ['dequeue', 'Sai do começo da fila']], 'Quatro operações, duas estruturas.'),
   ],
-  /* 18 · Árvores */
   [
     mc('Como se chama o nó de cima da árvore?', 'Raiz', ['Folha', 'Filho'], 'A raiz não tem pai.'),
     mc('Nó sem filhos é:', 'Folha', ['Raiz', 'Pai'], 'Folhas ficam nas pontas.'),
@@ -492,18 +454,16 @@ const BY_STAGE = [
   ],
 ]
 
-/** Lista única, com id e dificuldade gerados. */
 export const QUESTIONS = BY_STAGE.flatMap((arr, st) =>
   arr.map((q, i) => ({
     ...q,
     st,
     id: `t${st}-${i + 1}`,
-    n: i, // posição no degrau (ordem crescente)
+    n: i,
     d: Math.min(3, 1 + Math.floor((i * 3) / arr.length)),
   }))
 )
 
-/* ------------------------------ geradores infinitos ------------------------------ */
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
 const gid = () => 'g' + Math.random().toString(36).slice(2, 9)
 const shuffle = (a) => {
@@ -515,7 +475,6 @@ const shuffle = (a) => {
   return o
 }
 
-/** Cada gerador: { st: degrau mínimo, make: () => pergunta } */
 export const GENERATORS = [
   {
     st: 2,
@@ -634,28 +593,18 @@ export const GENERATORS = [
   },
 ]
 
-/** Cria uma pergunta nova a partir de um gerador (com id único). */
 export function fromGenerator(g) {
   const q = g.make()
   return { ...q, id: gid(), st: g.st, gen: true }
 }
 
-/* ------------------------------ montar a sessão ------------------------------ */
 export const SESSION = 10
 
-/**
- * Escolhe as 10 questões de uma sessão.
- *   focus    número do degrau a treinar, ou 'mix' (mistura de tudo que já foi liberado)
- *   frontier maior degrau liberado
- *   mem      { seen: {id: vezes}, wrong: {id: erros} } (o que a pessoa já viu / errou)
- * Regras: ~6 do degrau (as menos vistas primeiro, erradas voltam antes), 2 de revisão de
- * degraus anteriores, 2 geradas na hora. Dentro da sessão a dificuldade sobe aos poucos.
- */
+
 export function pickSession(focus, frontier, mem = {}) {
   const seen = mem.seen || {}
   const wrong = mem.wrong || {}
   const score = (q) => (seen[q.id] || 0) * 10 + q.n - (wrong[q.id] || 0) * 12 + Math.random() * 3
-  // escolhe os n mais "úteis agora", espalhando as mecânicas (cada repetição de tipo custa pontos)
   const best = (pool, n) => {
     const left = pool.map((q) => ({ q, sc: score(q) }))
     const cnt = {}
@@ -698,7 +647,6 @@ export function pickSession(focus, frontier, mem = {}) {
   }
   out = out.slice(0, SESSION)
 
-  // dificuldade crescente (com uma folga para misturar), sem repetir a mesma mecânica em sequência
   out = out
     .map((q) => ({ q, k: (q.d || 1) + Math.random() * 1.3 }))
     .sort((x, y) => x.k - y.k)

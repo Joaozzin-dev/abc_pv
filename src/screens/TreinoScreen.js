@@ -1,16 +1,7 @@
-/**
- * Treino sem rede — Vale do Silêncio (vale2).
- *
- * Sem tempo e sem fim: sessões de 10 questões, quantas quiser. O que conta é a QUANTIDADE
- * de questões feitas (ranking da semana) e cada acerto vale XP. Meta diária de 20 questões.
- * Trilha de 19 degraus, do zero até árvores; subir de degrau = acertar 8 de 10 no degrau atual.
- * Nunca "termina": depois do último degrau vira mistura geral com questões geradas na hora.
- *
- * 9 mecânicas: escolha, V/F, digitar número, completar, montar a linha, ordenar,
- * achar o erro, ligar pares e tocar na posição do vetor. Música igual à das fases (music).
- */
+
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Animated, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable } from '../lib/Press'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -21,8 +12,8 @@ import { STAGES, SESSION, pickSession } from './treinoQuestions'
 import { commitTreino, treinoState, cargoFor, levelInfo, totalXp } from '../lib/xp'
 import { flushCloudSync } from '../lib/cloud'
 
-const PASS = 0.8 // acerto mínimo para liberar o próximo degrau
-const MAX_RETRY = 3 // erradas que voltam no fim da sessão
+const PASS = 0.8
+const MAX_RETRY = 3
 const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
 const MEM_KEY = 'treino:mem:v1'
 const CHEERS = ['Boa!', 'Isso aí!', 'Mandou bem!', 'Certo!', 'Perfeito!']
@@ -37,7 +28,6 @@ const shuffle = (a) => {
 }
 const isCode = (s) => /[;{}()=<>\[\]]/.test(s)
 
-/** XP por acerto: cresce com a dificuldade; mecânicas de montar valem um pouco mais. */
 function xpFor(q, combo) {
   const base = 3 + 2 * (q.d || 1) + (['build', 'order', 'match', 'fill'].includes(q.t) ? 2 : 0)
   return q.retry ? 2 : base + Math.min(combo - 1, 5)
@@ -64,7 +54,6 @@ function answerText(q) {
   }
 }
 
-/* ------------------------------ tema ------------------------------ */
 function makePalette(t) {
   const c = t.c
   const d = t.dark
@@ -130,7 +119,6 @@ function makeStyles(p, f) {
   })
 }
 
-/* ------------------------------ memória local (o que já viu/errou) ------------------------------ */
 async function loadMem() {
   try {
     const m = JSON.parse((await AsyncStorage.getItem(MEM_KEY)) || '{}')
@@ -141,7 +129,6 @@ async function loadMem() {
 }
 const saveMem = (m) => AsyncStorage.setItem(MEM_KEY, JSON.stringify(m)).catch(() => {})
 
-/* ------------------------------ peças ------------------------------ */
 function Btn({ label, onPress, disabled, tone = 'green', icon, p, st, style }) {
   const g = tone === 'green'
   const ghost = tone === 'ghost'
@@ -171,7 +158,6 @@ function Chip({ icon, text, bg, fg, st }) {
   )
 }
 
-/** Bloco de código. `fills` preenche os ____; `mark(i)` devolve 'ok'|'bad'|null; `onBlank(i)` desfaz. */
 function CodeBox({ lines, st, p, fills, mark, onBlank }) {
   let b = -1
   return (
@@ -209,7 +195,6 @@ function CodeBox({ lines, st, p, fills, mark, onBlank }) {
   )
 }
 
-/* ------------------------------ mecânicas ------------------------------ */
 function ChoiceQ({ q, p, st, done, onResolve }) {
   const isTf = q.t === 'tf'
   const opts = useMemo(() => (isTf ? ['Verdadeiro', 'Falso'] : shuffle([q.a, ...q.w])), [q, isTf])
@@ -511,7 +496,6 @@ const TYPE_LABEL = {
   cells: 'TOQUE NA POSIÇÃO',
 }
 
-/* ------------------------------ tela ------------------------------ */
 export default function TreinoScreen({ onClose }) {
   const insets = useSafeAreaInsets()
   const t = useTheme()
@@ -527,9 +511,9 @@ export default function TreinoScreen({ onClose }) {
   const frontier = Math.min(tr.stage, nStages - 1)
   const xpTotal = totalXp(progress)
 
-  const [phase, setPhase] = useState('home') // home | play | result
+  const [phase, setPhase] = useState('home')
   const [sel, setSel] = useState(frontier)
-  const [lesson, setLesson] = useState(null) // { stage, start }
+  const [lesson, setLesson] = useState(null)
   const [qs, setQs] = useState([])
   const [idx, setIdx] = useState(0)
   const [fb, setFb] = useState(null)
@@ -549,7 +533,6 @@ export default function TreinoScreen({ onClose }) {
   const S = useRef({})
   const slide = useRef(new Animated.Value(0)).current
 
-  // quando o degrau liberado muda (subiu de degrau / veio da nuvem), seleciona o novo
   useEffect(() => {
     setSel(frontier)
   }, [frontier])
@@ -584,7 +567,6 @@ export default function TreinoScreen({ onClose }) {
     } catch (_) {}
   }
 
-  /* ---------- começar ---------- */
   function onTrain() {
     sfx?.tap?.()
     if (sel !== 'mix' && !mem.current.lessons[sel]) setLesson({ stage: sel, start: true })
@@ -607,7 +589,6 @@ export default function TreinoScreen({ onClose }) {
     } catch (_) {}
   }
 
-  /* ---------- responder ---------- */
   function resolve(ok) {
     if (fbRef.current) return
     const q = qsRef.current[idxRef.current]
@@ -661,7 +642,6 @@ export default function TreinoScreen({ onClose }) {
     setFb(null)
   }
 
-  /** Grava a sessão (também ao sair no meio: o que foi respondido conta). */
   function commit(allowAdvance) {
     const s = S.current
     if (s.done || !s.answered) return null
@@ -710,17 +690,15 @@ export default function TreinoScreen({ onClose }) {
     setPhase('home')
   }
 
-  /** "Mais 10": no degrau novo (se acabou de liberar) mostra a aula antes. */
   function again() {
     sfx?.tap?.()
     const target = res.advance ? Math.min(res.newStage, nStages - 1) : res.focus
     if (target !== 'mix' && !mem.current.lessons[target]) {
-      setPhase('home') // a aula abre por cima da home
+      setPhase('home')
       setLesson({ stage: target, start: true })
     } else start(target)
   }
 
-  /* ---------- aula-relâmpago ---------- */
   const lessonStage = lesson ? STAGES[lesson.stage] : null
   function closeLesson() {
     const go = lesson && lesson.start
@@ -735,7 +713,6 @@ export default function TreinoScreen({ onClose }) {
 
   const bottom = insets.bottom + 12
 
-  /* =============================== PLAY =============================== */
   if (phase === 'play' && qs[idx]) {
     const q = qs[idx]
     const Q = RENDER[q.t]
@@ -791,7 +768,6 @@ export default function TreinoScreen({ onClose }) {
     )
   }
 
-  /* =============================== RESULTADO =============================== */
   if (phase === 'result' && res) {
     const cargo = cargoFor(res.xpAfter)
     const lv = levelInfo(res.xpAfter)
@@ -858,7 +834,6 @@ export default function TreinoScreen({ onClose }) {
     )
   }
 
-  /* =============================== HOME =============================== */
   const unlocked = (i) => cleared || i <= tr.stage
   const selStage = sel === 'mix' ? null : STAGES[sel]
   const goalPct = Math.min(1, tr.dayQ / tr.goal)
@@ -988,7 +963,6 @@ export default function TreinoScreen({ onClose }) {
         </Text>
       </ScrollView>
 
-      {/* aula-relâmpago */}
       <Modal visible={!!lesson} transparent animationType={t.reduce ? 'none' : 'slide'} onRequestClose={closeLesson}>
         <View style={{ flex: 1, backgroundColor: p.overlay, justifyContent: 'flex-end' }}>
           <View style={[st.sheet, { backgroundColor: p.paper, borderTopColor: p.violet, paddingBottom: bottom, maxHeight: '88%' }]} accessibilityViewIsModal>

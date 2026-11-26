@@ -1,11 +1,4 @@
-/**
- * Firebase — Auth + Firestore (React Native / Expo)
- * Projeto: poema-cef47
- *
- * NÃO use getAnalytics aqui: Analytics web não roda nativo.
- * Instale se ainda não tiver:
- *   npx expo install firebase @react-native-async-storage/async-storage
- */
+
 
 import { initializeApp, getApps, getApp } from 'firebase/app'
 import { getAuth, initializeAuth, getReactNativePersistence } from 'firebase/auth'
@@ -24,14 +17,12 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
 
-// Auth com persistência (sobrevive a fechar o app)
 let auth
 try {
   auth = initializeAuth(app, {
     persistence: getReactNativePersistence(AsyncStorage),
   })
 } catch {
-  // Hot reload: auth já existe
   auth = getAuth(app)
 }
 

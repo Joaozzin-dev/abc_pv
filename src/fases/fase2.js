@@ -17,10 +17,9 @@ import ListenButton from '../lib/ListenButton'
 import { PX, PixelBox, PixelBar, Checker } from '../lib/pixel'
 import { useTheme } from '../screens/ProfileScreen'
 
-// escala de texto do tema (atualizada a cada render da fase)
 let fs = (n) => n
-let cs = (n) => n // texto de código
-let focusOn = false // modo foco
+let cs = (n) => n
+let focusOn = false
 import { CoachOverlay, useCoach } from '../components/CoachMarks'
 import {
   recordError,
@@ -31,20 +30,8 @@ import {
   startMissionTimer,
 } from './learningMemory'
  
-/**
- * FASE 2 — A loja está virando um caos!
- * Capítulo 2 · Variáveis, operações e informações acessíveis
- *
- * 1 Investigar a interface (Cláudia) · 2 Montar a expressão (Marcos)
- * 3 Depurar passo a passo (Ana)       · 4 Programação livre (Tonho)
- *
- * Uso:  <Fase2 onClose={() => ...} onFinish={({ mistakes, stars }) => ...} />
- * Arquivo autônomo: mesma paleta e mesmos componentes visuais da Fase 1.
- */
+
  
-/* ------------------------------------------------------------------ */
-/*  PALETA                                                             */
-/* ------------------------------------------------------------------ */
 const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace'
  
 const tap = () => sfx?.tap?.()
@@ -65,9 +52,6 @@ const fmt = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100)
 const money = (n) => 'R$ ' + n.toFixed(2).replace('.', ',')
 const same = (a, b) => Math.abs(a - b) < 1e-9
  
-/* ------------------------------------------------------------------ */
-/*  MINI-INTERPRETADOR (expressões e escreval)                         */
-/* ------------------------------------------------------------------ */
 function evalExpr(src, env) {
   const toks = src.match(/\d+(?:\.\d+)?|[A-Za-z_]\w*|[()+\-*/]|\S/g) || []
   let p = 0
@@ -140,7 +124,6 @@ function splitArgs(str) {
  
 const DECLARED = ['preco', 'quantidade', 'total']
  
-/** Executa o corpo do programa da missão 4 para uma quantidade. */
 function interpret(body, quantidade) {
   const env = { preco: 299, quantidade, total: null }
   const out = []
@@ -181,9 +164,6 @@ function interpret(body, quantidade) {
   return { out, shown }
 }
  
-/* ------------------------------------------------------------------ */
-/*  COLORIZADOR DE CÓDIGO                                              */
-/* ------------------------------------------------------------------ */
 const KW = new Set(['algoritmo', 'var', 'inicio', 'fim', 'leia', 'escreval', 'escreva'])
 const TYPES = new Set(['real', 'caractere', 'inteiro'])
  
@@ -212,9 +192,6 @@ function Colored({ text, size = 14, style }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  PEÇAS VISUAIS                                                      */
-/* ------------------------------------------------------------------ */
 function ChunkyButton({ label, onPress, tone = 'green', icon, style, disabled }) {
   const tones = {
     green: { face: C.primary, base: C.primaryDark, text: C.onPrimary },
@@ -449,7 +426,6 @@ function Headphones({ size = 56 }) {
   )
 }
  
-/** Tela que acende conforme o jogador acerta. */
 function Screen({ title = 'TELA DA LOJA DO TONHO', lines = [], lit, emptyText = 'Tela apagada…', tone }) {
   const edge = tone || C.success
   return (
@@ -485,9 +461,6 @@ function CodeLines({ lines, size = 13, style }) {
   return lines.map((l, i) => <Colored key={i} text={l} size={size} style={[{ lineHeight: fs(22) }, style]} />)
 }
  
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 1 — A ETIQUETA QUE MUDA DE LUGAR (investigar a interface)   */
-/* ------------------------------------------------------------------ */
 const ET_TARGETS = [
   { key: 'nome', label: 'Fone Bluetooth', bold: true },
   { key: 'preco', label: 'R$ 299,90', bold: false },
@@ -691,9 +664,6 @@ function Etiqueta({ onMistake, onSolved }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 2 — TRÊS FONES, UMA CONTA ERRADA (quebra-cabeça)            */
-/* ------------------------------------------------------------------ */
 const CART_ENV = { preco: 299, quantidade: 3 }
 const CART_PIECES = ['preco', 'quantidade', '3', '299', '*', '+', '-', '/']
  
@@ -839,9 +809,6 @@ function Carrinho({ onMistake, onSolved }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 3 — O DESCONTO FANTASMA (depuração passo a passo)           */
-/* ------------------------------------------------------------------ */
 const DBG_LINES = [
   { id: 1, text: 'algoritmo "desconto"', why: 'Só dá nome ao programa. Aqui nenhum valor existe ainda.' },
   { id: 2, text: 'var', why: 'Só abre a área das variáveis.' },
@@ -864,7 +831,7 @@ const DBG_FIX = [
  
 function Depurar({ onMistake, onSolved }) {
   const [step, setStep] = useState(0)
-  const [phase, setPhase] = useState('trace') // trace | find | fix | done
+  const [phase, setPhase] = useState('trace')
   const [msg, setMsg] = useState(null)
   const [wrongId, setWrongId] = useState(null)
   const [fixed, setFixed] = useState(false)
@@ -1020,9 +987,6 @@ function Depurar({ onMistake, onSolved }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  MISSÃO 4 — A LOJA NÃO PODE FECHAR ASSIM (programação livre)        */
-/* ------------------------------------------------------------------ */
 const FREE_CASES = [1, 3, 5]
 const FREE_START = '   total <- preco + quantidade\n   escreval("Preço: R$ ", preco)\n   escreval("Total: R$ ", total)'
  
@@ -1278,14 +1242,10 @@ const MISSIONS = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
-/*  TELA PRINCIPAL                                                     */
-/* ------------------------------------------------------------------ */
 export default function Fase2({ onClose, onFinish }) {
   const insets = useSafeAreaInsets()
   applyTheme(useTheme())
 
-  // música de fundo da fase
   useEffect(() => {
     bgm.start()
     return () => bgm.stop()
@@ -1301,8 +1261,6 @@ export default function Fase2({ onClose, onFinish }) {
   const coachCtrl = useCoach(String(m.kind) + idx, m.coach)
   const stars = mistakes === 0 ? 3 : mistakes <= 3 ? 2 : 1
 
-  // Conclusão garantida: o app é avisado mesmo se a pessoa sair pelo X, pelo voltar do
-  // aparelho ou no epílogo. Antes só o botão final da tela de resultado registrava a fase.
   const reported = useRef(false)
   const latest = useRef({})
   latest.current = { done: finished, mistakes, stars, onFinish }
@@ -1556,9 +1514,6 @@ function Result({ stars, mistakes, onDone, insets }) {
   )
 }
  
-/* ------------------------------------------------------------------ */
-/*  ESTILOS                                                            */
-/* ------------------------------------------------------------------ */
 const makeStyles = () => StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 8, gap: 10 },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -1663,7 +1618,6 @@ const makeStyles = () => StyleSheet.create({
   },
 })
 
-// Estilos refeitos quando o tema muda (tamanho do texto, alto contraste, escuro...).
 let s = makeStyles()
 const styleCache = new WeakMap()
 function applyTheme(t) {

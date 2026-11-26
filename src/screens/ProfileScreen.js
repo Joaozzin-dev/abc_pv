@@ -1,13 +1,4 @@
-/**
- * Perfil + configurações de acessibilidade + TEMA do app (useTheme).
- * Este arquivo é a "casa" do tema: LoadingScreen, LoginScreen e Root usam `useTheme()` daqui,
- * então qualquer ajuste (tamanho do texto, alto contraste, escuro...) vale para o app todo.
- *
- * Visual: mesma pixel art do Feed (lib/pixel.js), só com tokens C.* (claro, escuro e alto contraste).
- * Mostra os UPS recebidos (lib/ups.js).
- *
- * Uso: <ProfileScreen onSignOut={() => ...} />
- */
+
 import perfil1 from '../assets/perfil1.jpeg'
 import perfil2 from '../assets/perfil2.jpeg'
 import perfil3 from '../assets/perfil3.jpeg'
@@ -23,8 +14,8 @@ import { useStore } from '../store/useStore'
 import { C, CHARACTER_COLORS, resolveTheme } from '../lib/colors'
 import { CHAPTERS, totalStars } from '../lib/unlocks'
 import { useXp, CARGOS } from '../lib/xp'
-import { music, sfx } from '../lib/sounds'
-import { buzz, setHapticsEnabled } from '../lib/haptics'
+import { sfx } from '../lib/sounds'
+import { buzz, hapticCount, setHapticsEnabled, setHapticsStrong } from '../lib/haptics'
 import { canPublish } from '../lib/social'
 import { useUps, myUid } from '../lib/ups'
 import { PX, PixelBox, PressCard, PixelGlyph, PixelFrame, PixelBar, Checker, Btn } from '../lib/pixel'
@@ -37,20 +28,19 @@ import {
   BADGES,
 } from '../fases/learningMemory'
 
-/* =====================================================================
- * CONFIGURAÇÕES + TEMA (compartilhados pelo app inteiro)
- * ===================================================================== */
+
 const SETTINGS_KEY = 'settings:v1'
 export const SETTINGS_DEFAULT = {
-  appearance: 'auto', // auto | light | dark
-  textScale: 1, // 1 | 1.15 | 1.3 | 1.5
+  appearance: 'auto',
+  textScale: 1,
   highContrast: false,
-  reduceMotion: false, // também respeita a configuração do aparelho
-  bigTargets: false, // áreas de toque maiores
-  codeScale: 1, // tamanho do texto de código: 1 | 1.2 | 1.4 (soma com o tamanho do texto)
-  focusMode: false, // nas fases: só o essencial da missão
-  haptics: false, // vibração em acertos e erros
-  readAloud: false, // lê a missão em voz alta ao abrir (o botão OUVIR sempre existe)
+  reduceMotion: true,
+  bigTargets: false,
+  codeScale: 1,
+  focusMode: true,
+  haptics: true,
+  hapticStrong: false,
+  readAloud: false,
 }
 
 let settingsState = SETTINGS_DEFAULT
@@ -61,13 +51,13 @@ const subscribe = (cb) => {
 }
 const emit = () => listeners.forEach((l) => l())
 
-/** Chame no carregamento do app (já está nas tarefas do Root). */
 export async function loadSettings() {
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY)
     if (raw) {
       settingsState = { ...SETTINGS_DEFAULT, ...JSON.parse(raw) }
       setHapticsEnabled(settingsState.haptics)
+      setHapticsStrong(settingsState.hapticStrong)
       emit()
     }
   } catch (_) {}
@@ -75,6 +65,7 @@ export async function loadSettings() {
 export function setSetting(patch) {
   settingsState = { ...settingsState, ...patch }
   setHapticsEnabled(settingsState.haptics)
+  setHapticsStrong(settingsState.hapticStrong)
   emit()
   AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsState)).catch(() => {})
 }
@@ -82,7 +73,6 @@ export const resetSettings = () => setSetting(SETTINGS_DEFAULT)
 export const getSettings = () => settingsState
 export const useSettings = () => useSyncExternalStore(subscribe, () => settingsState)
 
-/** Tema atual: cores, escala de texto, espessura de borda, tamanho mínimo de toque, movimento reduzido. */
 export function useTheme() {
   const st = useSettings()
   const scheme = useColorScheme()
@@ -105,9 +95,8 @@ export function useTheme() {
       scale,
       bw: st.highContrast ? 3 : 2,
       touch: st.bigTargets ? 60 : 48,
-      reduce: st.reduceMotion || sysReduce,
+      reduce: true,
       fs: (n) => Math.round(n * scale),
-      // texto de código: acompanha o tamanho do texto e tem ajuste próprio
       cs: (n) => Math.round(n * scale * (st.codeScale || 1)),
       focus: !!st.focusMode,
       read: !!st.readAloud,
@@ -115,19 +104,13 @@ export function useTheme() {
   }, [dark, st.highContrast, st.textScale, st.codeScale, st.focusMode, st.readAloud, st.bigTargets, st.reduceMotion, sysReduce])
 }
 
-/* =====================================================================
- * PERSONAGENS + REGRAS DE DESBLOQUEIO
- * ===================================================================== */
-// bg    = cor do cabeçalho do perfil para este personagem.
-// badge = ícone exclusivo mostrado no selo do personagem.
-// lock  = regra de desbloqueio: { type: 'xp' | 'phases' | 'school', min? }
+
 export const CHARACTERS = [
-  { id: 'perfil1', label: 'Tatupeba', image: perfil1, bg: '#EBDCC5' }, // areia / terra do cerrado
-  { id: 'perfil2', label: 'Yurumi', image: perfil2, bg: '#DDE7EE' }, // azul acinzentado, céu aberto
-  { id: 'perfil3', label: 'Curumim', image: perfil3, bg: '#CFE8C8' }, // verde folha
+  { id: 'perfil1', label: 'Tatupeba', image: perfil1, bg: '#EBDCC5' },
+  { id: 'perfil2', label: 'Yurumi', image: perfil2, bg: '#DDE7EE' },
+  { id: 'perfil3', label: 'Curumim', image: perfil3, bg: '#CFE8C8' },
   { id: 'perfil4', label: 'Pitanga', image: perfil4, bg: '#F9D9C4', badge: 'flash', lock: { type: 'xp', min: 300 } },
   { id: 'perfil5', label: 'Sarueka', image: perfil5, bg: '#EAE5F6', badge: 'trophy', lock: { type: 'phases', min: 4 } },
-  // Prime: troque `image` por uma perfil6 própria quando tiver a arte.
   { id: 'perfil6', label: 'Sarueka Prime', image: duo, bg: '#FFC93C', badge: 'diamond', prime: true, lock: { type: 'school' } },
 ]
 
@@ -148,7 +131,6 @@ export function isPrimeSchool(institution) {
   return /\bunb\b/.test(n) || n.includes('universidade de brasilia') || n.includes('ruy barbosa')
 }
 
-/** Retorna null se liberado, ou { icon, hint, short, pct } se bloqueado. */
 export function getLock(ch, { xp, done, institution }) {
   const l = ch.lock
   if (!l) return null
@@ -176,7 +158,6 @@ export function getLock(ch, { xp, done, institution }) {
   return null
 }
 
-/** Desenha o personagem com Views, numa grade de 100 unidades escalada por `size`. */
 export function Character({ c, size = 100 }) {
   const u = size / 100
   const box = (l, t, w, h, st) => ({ position: 'absolute', left: l * u, top: t * u, width: w * u, height: h * u, ...st })
@@ -250,9 +231,7 @@ export function Character({ c, size = 100 }) {
   )
 }
 
-/* =====================================================================
- * COMPONENTES
- * ===================================================================== */
+
 const STAGE_LABEL = { fundamental: 'Ensino fundamental', medio: 'Ensino médio', tecnico: 'Ensino técnico', superior: 'Ensino superior' }
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const WEEK = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -323,7 +302,11 @@ function SwitchRow({ icon, label, hint, value, onChange }) {
       </View>
       <Switch
         value={value}
-        onValueChange={onChange}
+        onValueChange={(v) => {
+          const before = hapticCount()
+          onChange(v)
+          if (hapticCount() === before) buzz.press()
+        }}
         trackColor={{ false: t.c.line, true: t.c.primary }}
         thumbColor={C.white}
         accessibilityLabel={label}
@@ -348,7 +331,6 @@ function LinkRow({ icon, label, hint, onPress, danger, role = 'button' }) {
   )
 }
 
-// Grupo de configurações: uma caixa pixelada com linhas separadas por fio.
 function Group({ title, children }) {
   const [, s] = useS()
   const items = Children.toArray(children).filter(Boolean)
@@ -369,7 +351,6 @@ function Group({ title, children }) {
   )
 }
 
-// Bloco de número: ícone/desenho, valor e rótulo. Tocável quando recebe onPress.
 function Tile({ icon, glyph, color, n, l, onPress, label }) {
   const [t, s] = useS()
   const body = (
@@ -396,7 +377,6 @@ function Tile({ icon, glyph, color, n, l, onPress, label }) {
   )
 }
 
-// Painel inferior (modais): faixa quadriculada no topo, título, conteúdo e botão FECHAR.
 function Sheet({ visible, onClose, title, sub, children, insets }) {
   const [t, s] = useS()
   return (
@@ -416,9 +396,7 @@ function Sheet({ visible, onClose, title, sub, children, insets }) {
   )
 }
 
-/* =====================================================================
- * TELA DE ACESSIBILIDADE E ADAPTAÇÕES (tudo que muda o jeito de ler, ouvir e tocar)
- * ===================================================================== */
+
 function AccessibilityScreen({ onClose }) {
   const insets = useSafeAreaInsets()
   const [t, s] = useS()
@@ -496,13 +474,12 @@ function AccessibilityScreen({ onClose }) {
           <SwitchRow icon="contrast" label="Alto contraste" hint="cores mais fortes e bordas mais grossas" value={settings.highContrast} onChange={(v) => setSetting({ highContrast: v })} />
         </Group>
 
-        <Group title="Ouvir e sentir">
-          <SwitchRow icon="volume-high-outline" label="Ler missões em voz alta" hint="começa sozinho ao abrir; o botão OUVIR sempre aparece" value={settings.readAloud} onChange={(v) => setSetting({ readAloud: v })} />
-          <SwitchRow icon="phone-portrait-outline" label="Vibração em acertos e erros" hint="no lugar do som, ou junto com ele" value={settings.haptics} onChange={(v) => { setSetting({ haptics: v }); if (v) buzz.ok() }} />
+        <Group title="Feedback sem som">
+          <SwitchRow icon="phone-portrait-outline" label="Vibração nos toques" hint="todo botão vibra; acertos e erros vibram diferente" value={settings.haptics} onChange={(v) => setSetting({ haptics: v })} />
+          <SwitchRow icon="flash-outline" label="Vibração mais forte" hint="reforça toques e respostas; precisa da vibração ligada" value={settings.hapticStrong} onChange={(v) => setSetting({ hapticStrong: v })} />
         </Group>
 
         <Group title="Movimento e toque">
-          <SwitchRow icon="pause-circle-outline" label="Reduzir animações" hint="também segue a configuração do aparelho" value={settings.reduceMotion || t.reduce} onChange={(v) => setSetting({ reduceMotion: v })} />
           <SwitchRow icon="finger-print-outline" label="Áreas de toque maiores" hint="botões mais altos e fáceis de acertar" value={settings.bigTargets} onChange={(v) => setSetting({ bigTargets: v })} />
         </Group>
 
@@ -526,9 +503,7 @@ function AccessibilityScreen({ onClose }) {
   )
 }
 
-/* =====================================================================
- * TELA
- * ===================================================================== */
+
 export default function ProfileScreen({ onSignOut }) {
   const insets = useSafeAreaInsets()
   const [t, s] = useS()
@@ -538,8 +513,6 @@ export default function ProfileScreen({ onSignOut }) {
   const storeName = useStore((st) => st.displayName)
   const avatarId = useStore((st) => st.avatarId)
   const setAvatarId = useStore((st) => st.setAvatarId)
-  const soundEnabled = useStore((st) => st.soundEnabled)
-  const setSoundEnabledStore = useStore((st) => st.setSoundEnabled)
   const storeSignOut = useStore((st) => st.signOut)
 
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -562,9 +535,8 @@ export default function ProfileScreen({ onSignOut }) {
 
   const activityDates = useActivityDates()
   const streak = currentStreak()
-  const ups = useUps(myUid()) // ups que OUTRAS pessoas deram no seu perfil
+  const ups = useUps(myUid())
 
-  // XP, nível e cargo vêm da Speed Run (Vale do Silêncio)
   const stars = totalStars(progress)
   const done = CHAPTERS.filter((c) => progress[c.id]?.done).length
   const { xp, level: lvl, cargo } = useXp()
@@ -572,7 +544,6 @@ export default function ProfileScreen({ onSignOut }) {
 
   const lockInfo = (ch) => getLock(ch, { xp, done, institution })
 
-  // Se o personagem salvo estiver bloqueado (ex.: mudou de escola), volta para o primeiro.
   const saved = CHARACTERS.find((c) => c.id === avatarId)
   const current = saved && !lockInfo(saved) ? saved : CHARACTERS[0]
 
@@ -581,7 +552,6 @@ export default function ProfileScreen({ onSignOut }) {
   const subtitle = [account?.institution, STAGE_LABEL[account?.stage]].filter(Boolean).join(' · ')
 
   const plantao = progress.vale1?.bestScore ?? 0
-  const muted = soundEnabled === false
   const first = String(displayName).trim().split(' ')[0]
   const tip =
     done >= 4
@@ -590,13 +560,6 @@ export default function ProfileScreen({ onSignOut }) {
       ? `Oi, ${first}! Vamos começar sua primeira fase?`
       : `Muito bem, ${first}! ${done}/4 fases · você é ${cargo.name}.`
 
-  function toggleMute(on) {
-    setSoundEnabledStore?.(on)
-    try {
-      music?.setMuted?.(!on)
-    } catch (_) {}
-    sfx?.tap?.()
-  }
   function closePicker() {
     setPickerOpen(false)
     setLockMsg('')
@@ -632,7 +595,6 @@ export default function ProfileScreen({ onSignOut }) {
 
   return (
     <View style={s.root}>
-      {/* ---------- cabeçalho: personagem numa moldura pixel ---------- */}
       <View style={{ backgroundColor: current.bg }}>
         <View style={[s.header, { paddingTop: insets.top + 12 }]}>
           {current.prime && (
@@ -662,7 +624,6 @@ export default function ProfileScreen({ onSignOut }) {
         <Text style={s.name} accessibilityRole="header">{displayName}</Text>
         <Text style={s.handle}>{[handle, subtitle || 'Aprendiz de programação'].filter(Boolean).join(' · ')}</Text>
 
-        {/* cargo + progresso */}
         <PressCard
           onPress={open(setLevelsOpen)}
           label={`Cargo ${cargo.name}, nível ${lvl.level}, ${xp} XP. Toque para ver a trajetória`}
@@ -684,7 +645,6 @@ export default function ProfileScreen({ onSignOut }) {
           </View>
         </PressCard>
 
-        {/* UPS recebidos */}
         <PixelBox fill={C.orangeSoft} edge={C.orange} shadow={C.orange} pad={14} style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} accessible accessibilityLabel={`${ups.count ?? 0} ${ups.count === 1 ? 'up recebido' : 'ups recebidos'}`}>
             <PixelFrame size={64} px={3} bg={C.card} edge={C.orange}>
@@ -698,7 +658,6 @@ export default function ProfileScreen({ onSignOut }) {
           {!visible ? <Text style={s.upHint}>Perfil privado. Torne-o visível no Feed para receber ups.</Text> : null}
         </PixelBox>
 
-        {/* mascote */}
         <View style={s.mascotRow}>
           <Image source={duo} style={s.mascotImg} resizeMode="contain" accessibilityIgnoresInvertColors />
           <PixelBox fill={C.card} edge={C.line} shadow={C.line} pad={12} style={{ flex: 1 }}>
@@ -721,8 +680,7 @@ export default function ProfileScreen({ onSignOut }) {
 
         <SectionTitle style={{ marginTop: 24 }}>Meu app</SectionTitle>
         <Group>
-          <LinkRow icon="accessibility-outline" label="Acessibilidade e adaptações" hint="texto, contraste, voz, vibração, modo foco" onPress={open(setA11yOpen)} />
-          <SwitchRow icon={muted ? 'volume-mute' : 'volume-high'} label="Som e música" value={!muted} onChange={toggleMute} />
+          <LinkRow icon="accessibility-outline" label="Acessibilidade e adaptações" hint="texto, contraste, vibração, modo foco" onPress={open(setA11yOpen)} />
           <LinkRow icon="happy-outline" label="Trocar personagem" onPress={openPicker} />
           <LinkRow icon="time-outline" label="Histórico das fases" onPress={open(setHistoryOpen)} />
         </Group>
@@ -734,7 +692,6 @@ export default function ProfileScreen({ onSignOut }) {
         </Group>
       </ScrollView>
 
-      {/* ================= Escolha de personagem ================= */}
       <Sheet visible={pickerOpen} onClose={closePicker} insets={insets}>
         <PixelBox fill={current.bg} edge={C.ink} shadow={C.ink} pad={12} style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -829,7 +786,6 @@ export default function ProfileScreen({ onSignOut }) {
             })}
           </View>
 
-          {/* Sarueka Prime: cartão largo e chamativo */}
           {primes.map((item) => {
             const on = item.id === current.id
             const lock = lockInfo(item)
@@ -892,7 +848,6 @@ export default function ProfileScreen({ onSignOut }) {
         <TermsScreen theme={t} onClose={() => setTerms(false)} />
       </Modal>
 
-      {/* ================= Calendário da ofensiva ================= */}
       <Sheet
         visible={calendarOpen}
         onClose={() => setCalendarOpen(false)}
@@ -947,7 +902,6 @@ export default function ProfileScreen({ onSignOut }) {
               rows.push(cells)
             }
             return rows.map((row, ri) => {
-              // faixas de ofensiva: grupos consecutivos de dias ativos na semana
               const segments = []
               let segStart = -1
               row.forEach((d, ci) => {
@@ -992,7 +946,6 @@ export default function ProfileScreen({ onSignOut }) {
         </PixelBox>
       </Sheet>
 
-      {/* ================= Insígnias das fases ================= */}
       <Sheet
         visible={badgesOpen}
         onClose={() => setBadgesOpen(false)}
@@ -1036,7 +989,6 @@ export default function ProfileScreen({ onSignOut }) {
         <AccessibilityScreen onClose={() => setA11yOpen(false)} />
       </Modal>
 
-      {/* ================= Histórico das fases ================= */}
       <Sheet visible={historyOpen} onClose={() => setHistoryOpen(false)} insets={insets} title="Histórico das fases" sub="Como você foi em cada fase da Loja do Tonho.">
         {CHAPTERS.map((ch) => {
           const p = progress[ch.id]
@@ -1057,7 +1009,6 @@ export default function ProfileScreen({ onSignOut }) {
         })}
       </Sheet>
 
-      {/* ================= Trajetória de cargos ================= */}
       <Sheet
         visible={levelsOpen}
         onClose={() => setLevelsOpen(false)}
@@ -1139,7 +1090,6 @@ function makeStyles(t) {
     histTitle: { color: C.ink, fontWeight: '800', fontSize: f(14) },
     histSub: { color: C.inkSoft, fontWeight: '600', fontSize: f(12), marginTop: 2 },
 
-    /* painéis */
     modalBg: { flex: 1, backgroundColor: C.scrim, justifyContent: 'flex-end' },
     sheet: { backgroundColor: C.card, borderTopWidth: 4, borderColor: C.ink, padding: 20 },
     modalTitle: { fontSize: f(22), fontWeight: '900', color: C.ink },
@@ -1147,7 +1097,6 @@ function makeStyles(t) {
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
     badgeIcon: { width: 48, height: 48, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 
-    /* calendário */
     calNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
     calNavBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     calMonth: { fontSize: f(16), fontWeight: '900', color: C.ink },
@@ -1159,7 +1108,6 @@ function makeStyles(t) {
     calDay: { fontSize: f(14), fontWeight: '700', color: C.inkSoft },
     calToday: { width: 32, height: 32, backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center' },
 
-    /* personagem */
     heroKicker: { fontSize: f(12), fontWeight: '700', color: '#3A3A3A', opacity: 0.75 },
     heroName: { fontSize: f(20), fontWeight: '900', color: '#1F1F1F', marginTop: 1 },
     heroSub: { fontSize: f(12), fontWeight: '700', color: '#3A3A3A', opacity: 0.75, marginTop: 2 },

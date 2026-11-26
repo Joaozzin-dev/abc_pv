@@ -1,14 +1,4 @@
-/**
- * Persistência da memória de aprendizagem no Firebase (Firestore).
- * Usa o app Firebase já configurado no projeto, se existir.
- *
- * Caminho no Firestore:
- *   users/{uid}/learning/memory
- *   users/{uid}/learning/activity
- *   users/{uid}/learning/events  (log opcional de interações na revisão)
- *
- * Se não houver usuário logado ou Firebase, só grava no AsyncStorage local.
- */
+
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 const LOCAL_UID_KEY = 'learning:uid:v1'
@@ -21,14 +11,12 @@ async function resolveFirebase() {
   if (resolved) return { firestoreMod, authMod }
   resolved = true
   try {
-    // React Native Firebase (mais comum em apps Expo/RN nativos)
     firestoreMod = require('@react-native-firebase/firestore').default
     try {
       authMod = require('@react-native-firebase/auth').default
     } catch (_) {}
   } catch (_) {
     try {
-      // Firebase JS modular (web / Expo)
       const { getFirestore, doc, setDoc, getDoc, collection, addDoc, serverTimestamp } = require('firebase/firestore')
       const { getAuth } = require('firebase/auth')
       const { getApp } = require('firebase/app')
@@ -139,7 +127,6 @@ async function fsAddEvent(uid, event) {
   }
 }
 
-/** Salva a memória completa (erros, stats, sequência) no Firebase. */
 export async function cloudSaveMemory(account, memoryState) {
   const uid = await getLearningUid(account)
   return fsSet(uid, ['learning', 'memory'], {
@@ -150,7 +137,6 @@ export async function cloudSaveMemory(account, memoryState) {
   })
 }
 
-/** Salva o calendário de atividade (dias ativos). */
 export async function cloudSaveActivity(account, dateKeys) {
   const uid = await getLearningUid(account)
   return fsSet(uid, ['learning', 'activity'], {
@@ -158,25 +144,21 @@ export async function cloudSaveActivity(account, dateKeys) {
   })
 }
 
-/** Carrega memória do Firebase (se existir). */
 export async function cloudLoadMemory(account) {
   const uid = await getLearningUid(account)
   return fsGet(uid, ['learning', 'memory'])
 }
 
-/** Carrega atividade do Firebase. */
 export async function cloudLoadActivity(account) {
   const uid = await getLearningUid(account)
   return fsGet(uid, ['learning', 'activity'])
 }
 
-/** Registra interação da revisão (passo, escolha, conclusão). */
 export async function cloudLogReviewEvent(account, event) {
   const uid = await getLearningUid(account)
   return fsAddEvent(uid, { type: 'review', ...event })
 }
 
-/** Registra erro ou acerto de missão. */
 export async function cloudLogMissionEvent(account, event) {
   const uid = await getLearningUid(account)
   return fsAddEvent(uid, { type: 'mission', ...event })

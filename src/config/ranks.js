@@ -1,7 +1,4 @@
-/**
- * Níveis e títulos a partir dos pontos.
- * Ajuste a tabela livremente — UI e store usam getRankFromPoints.
- */
+
 export const RANKS = [
   { level: 1, minPoints: 0, title: 'Estagiário', subtitle: 'Primeiro dia na Loja do Tonho' },
   { level: 2, minPoints: 25, title: 'Dev Júnior', subtitle: 'Já entrega com acessibilidade em mente' },
